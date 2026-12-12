@@ -132,3 +132,4 @@ main{overflow-x:clip}
 .brand.nologo span{display:inline}
 .brand.nologo img{display:none}
 @media(max-width:720px){.brand img{height:1.9rem}}
+.brand img{mix-blend-mode:multiply}
