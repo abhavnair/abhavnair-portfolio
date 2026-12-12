@@ -13,9 +13,10 @@ A minimalist, scroll-driven portfolio on a white background. The page responds t
 - Interactive dot field background that reacts to the cursor and ripples on click or tap
 - Hero name whose letters get bolder as the cursor approaches
 - Rotating role headline (click to cycle)
-- Scroll-lit introduction statement
-- Stats that count up as you scroll
-- Pinned project showcase: scroll or click to move through projects
+- Introduction statement that lights up word by word as you scroll
+- Stats that count up and fill a progress line as you scroll
+- Scrolling ribbon of organisations
+- Projects grid with a featured project and cards that fade in as you reach them
 - Global work timeline that focuses on the entry at the centre of the screen
 - Experience, education and skills sections
 - Mobile layout with a full-screen menu and touch-friendly interactions
@@ -49,6 +50,12 @@ Then visit http://localhost:8000.
 2. Go to Settings, then Pages.
 3. Under "Build and deployment", choose "Deploy from a branch", select `main` and `/ (root)`, then save.
 4. After the build finishes, the site is live. Hard refresh (Cmd+Shift+R) if you see an old version.
+
+## Updating content
+
+- Text, projects, timeline entries and skills are all in `index.html`.
+- Colours, fonts and spacing are set by the variables at the top of `style.css`.
+- Interactions are in `script.js`.
 
 ## Built with
 
