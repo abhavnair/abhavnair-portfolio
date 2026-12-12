@@ -1,3 +1,4 @@
+
 (() => {
   const $ = (s) => document.querySelector(s), $$ = (s) => [...document.querySelectorAll(s)];
   const rm = matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -21,7 +22,7 @@
   const ws = $$(".w");
 
   // Interactive dot field
-  const cv = $("#field"), ctx = cv.getContext("2d"), G = 36;
+  const cv = $("#field"), ctx = cv.getContext("2d"), G = innerWidth < 720 ? 44 : 36;
   let dots = [];
   const rips = [];
   function size() {
@@ -72,6 +73,8 @@
     const first = pa < 0; pa = i;
     pItems.forEach((el, k) => el.classList.toggle("on", k === i));
     pPanels.forEach((el, k) => el.classList.toggle("on", k === i));
+    const ul = pItems[i].closest("ul");
+    if (ul.scrollWidth > ul.clientWidth) ul.scrollTo({ left: pItems[i].parentElement.offsetLeft - 16, behavior: "smooth" });
     if (!first) { const r = pPanels[i].getBoundingClientRect(); rips.push({ x: r.left + r.width / 2, y: r.top + r.height / 2, t: performance.now() }); }
   }
   pItems.forEach((el, k) => el.addEventListener("click", () => {
@@ -116,6 +119,17 @@
     const near = Math.hypot(dx, dy) < r.width * 0.6 && r.top < vh && r.bottom > 0;
     mail.style.transform = near ? `translate(${dx * 0.06}px,${dy * 0.15}px)` : "";
   });
+
+  // Touch devices: no hover, so reset the field when a finger lifts
+  const touch = matchMedia("(hover: none)").matches;
+  if (touch) { mx = my = -999; $(".hint").textContent = "Touch the screen. Then scroll."; }
+  const lift = (e) => { if (e.pointerType === "touch") { mx = my = -999; } };
+  addEventListener("pointerup", lift); addEventListener("pointercancel", lift);
+
+  // Mobile menu
+  const mb = $("#mb");
+  mb.addEventListener("click", () => mb.setAttribute("aria-expanded", document.body.classList.toggle("menu")));
+  $$("header nav a").forEach((a) => a.addEventListener("click", () => { document.body.classList.remove("menu"); mb.setAttribute("aria-expanded", "false"); }));
 
   // Click ripple through the dot field
   addEventListener("pointerdown", (e) => rips.push({ x: e.clientX, y: e.clientY, t: performance.now() }));
