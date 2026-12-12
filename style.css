@@ -124,3 +124,11 @@ main{overflow-x:clip}
 .pc.feat h3{font-size:clamp(2.2rem,6vw,4.6rem)}
 .pc.feat p{max-width:44rem}
 @media(min-width:721px){.pc:nth-child(even){transition-delay:0s,.12s,.12s}}
+
+/* v8: logo in header, falls back to the name if logo.png is missing */
+.brand{display:flex;align-items:center}
+.brand img{display:block;height:2.2rem;width:auto}
+.brand span{display:none}
+.brand.nologo span{display:inline}
+.brand.nologo img{display:none}
+@media(max-width:720px){.brand img{height:1.9rem}}
