@@ -1,4 +1,3 @@
-
 (() => {
   const $ = (s) => document.querySelector(s), $$ = (s) => [...document.querySelectorAll(s)];
   const rm = matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -63,23 +62,9 @@
   }
 
   addEventListener("pointermove", (e) => { mx = e.clientX; my = e.clientY; });
-  document.addEventListener("pointerover", (e) => cur.classList.toggle("big", !!e.target.closest("a,.card,.tag,.chip")));
+  document.addEventListener("pointerover", (e) => cur.classList.toggle("big", !!e.target.closest("a,.pc,.tag,.chip")));
 
   // Pinned horizontal project track
-  const wk = $("#work"), pItems = $$(".pi"), pPanels = $$(".pp");
-  let pa = -1;
-  function setProject(i) {
-    if (i === pa) return;
-    const first = pa < 0; pa = i;
-    pItems.forEach((el, k) => el.classList.toggle("on", k === i));
-    pPanels.forEach((el, k) => el.classList.toggle("on", k === i));
-    const ul = pItems[i].closest("ul");
-    if (ul.scrollWidth > ul.clientWidth) ul.scrollTo({ left: pItems[i].parentElement.offsetLeft - 16, behavior: "smooth" });
-    if (!first) { const r = pPanels[i].getBoundingClientRect(); rips.push({ x: r.left + r.width / 2, y: r.top + r.height / 2, t: performance.now() }); }
-  }
-  pItems.forEach((el, k) => el.addEventListener("click", () => {
-    scrollTo({ top: wk.getBoundingClientRect().top + scrollY + ((k + 0.5) / pItems.length) * (wk.offsetHeight - vh) });
-  }));
 
   const bar = $("#bar"), scene = $("#scene"), secs = $$("main > section"), tls = $$(".tl li"), story = $("#story");
   function update() {
@@ -93,9 +78,7 @@
     const sp = cl(-story.getBoundingClientRect().top / (story.offsetHeight - vh), 0, 1);
     const n = Math.round(cl(sp * 1.25, 0, 1) * ws.length);
     ws.forEach((w, i) => w.classList.toggle("on", i < n));
-    const p = cl(-wk.getBoundingClientRect().top / (wk.offsetHeight - vh), 0, 0.999);
-    setProject(Math.floor(p * pItems.length));
-    tls.forEach((li) => {
+        tls.forEach((li) => {
       const r = li.getBoundingClientRect();
       li.style.setProperty("--o", cl(1.2 - Math.abs(r.top + r.height / 2 - vh / 2) / (vh / 2), 0.18, 1).toFixed(2));
     });
