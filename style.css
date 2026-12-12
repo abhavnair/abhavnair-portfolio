@@ -1,4 +1,3 @@
-
 :root{--ink:#000;--mut:#585858;--ln:#e5e5e5;--ac:#1f6fc5;--pad:clamp(1.25rem,6vw,6rem);--d:"Bricolage Grotesque","Helvetica Neue",Arial,sans-serif;--b:"Hanken Grotesk","Helvetica Neue",Arial,sans-serif}
 *{box-sizing:border-box}
 html{scroll-behavior:smooth}
@@ -128,3 +127,8 @@ main{overflow-x:clip}
   .mail{font-size:5vw}
   .links{gap:.8rem 1.4rem}
 }
+
+/* v6: stop the projects grid stretching past the phone screen */
+.pl,.pd{min-width:0}
+.pd{grid-template-columns:minmax(0,1fr)}
+@media(max-width:860px){.pw{grid-template-columns:minmax(0,1fr)}.pi-list{max-width:100%}}
