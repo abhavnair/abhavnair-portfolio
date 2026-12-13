@@ -1,6 +1,6 @@
 # Abhav Rajit Nair | Portfolio
 
-Personal portfolio of Abhav Rajit Nair: strategy and sustainability consultant, founder of the International Matrix Foundation, UN Millennium Fellow, and Electrical and Computer Engineering student.
+Personal portfolio of Abhav Rajit Nair: strategy and sustainability consultant, founder of the International Matrix Foundation, UN Millennium Fellow, and Electrical and Computer Engineering undergraduate.
 
 **Live site:** https://abhavnair.github.io/abhavnair-portfolio/
 
