@@ -99,6 +99,7 @@
     const sp = cl(-story.getBoundingClientRect().top / (story.offsetHeight - vh), 0, 1);
     story.style.setProperty("--sp", sp.toFixed(3));
     hero.style.setProperty("--hp", cl(scrollY / vh, 0, 1).toFixed(3));
+    if (ft) { const fr = ft.getBoundingClientRect(); ft.style.setProperty("--fp", cl((vh - fr.top) / (fr.height * 0.9), 0, 1).toFixed(3)); }
     const n = Math.round(cl(sp * 1.25, 0, 1) * ws.length);
     ws.forEach((w, i) => w.classList.toggle("on", i < n));
         tls.forEach((li) => {
@@ -108,7 +109,7 @@
     const cur = secs.find((s) => { const r = s.getBoundingClientRect(); return r.top <= vh / 2 && r.bottom > vh / 2; });
     if (cur) scene.textContent = cur.dataset.name;
   }
-  const rib = $("#ribbon"), rbox = rib.parentElement;
+  const rib = $("#ribbon"), rbox = rib.parentElement, ft = $("#ft");
   let tick = false;
   const onScroll = () => { if (!tick) { tick = true; requestAnimationFrame(() => { tick = false; update(); }); } };
   addEventListener("scroll", onScroll, { passive: true });
@@ -128,7 +129,7 @@
 
   // Touch devices: no hover, so reset the field when a finger lifts
   const touch = matchMedia("(hover: none)").matches;
-  if (touch) { mx = my = -999; $(".hint").textContent = "Drag the card. Then scroll."; }
+  if (touch) { mx = my = -999; $(".hint").textContent = "Pull the card. Then scroll."; }
   const lift = (e) => { if (e.pointerType === "touch") { mx = my = -999; } };
   addEventListener("pointerup", lift); addEventListener("pointercancel", lift);
 
@@ -151,29 +152,34 @@
   rt = setTimeout(nextRole, 3600);
   $(".tag").addEventListener("click", nextRole);
 
-  // Lanyard: a verlet rope that holds a draggable ID card
-  let lanOn = false;
+  // Lanyard: a stretchy verlet rope, a black ID card, a calm idle sway
+  let lanOn = false, lanStart = 0;
   const lan = $("#lan"), idc = $("#idc");
   if (lan && idc) {
-    const N = 10, pts = [], sb = $("#sb"), ss = $("#ss");
-    let dragging = false, tx = 0, ty = 0, th = 0, av = 0, ax = 0, ay = -40, ropeLen = 190, seg = 0, lanT = 0, offX = 0, offY = 0, dx0 = 0, dy0 = 0;
+    const N = 12, pts = [], sb = $("#sb"), sh = $("#sh"), ss = $("#ss");
+    let dragging = false, tx = 0, ty = 0, th = 0, av = 0, ax = 0, ay = -40, ropeLen = 200, seg = 0, lanT = 0, offX = 0, offY = 0, dx0 = 0, dy0 = 0;
     const setup = () => {
-      ax = lan.clientWidth / 2; ropeLen = innerWidth < 720 ? 120 : 190; seg = ropeLen / (N - 1);
-      if (!pts.length) for (let i = 0; i < N; i++) { const x = ax + i * 4, y = ay + 6 + i * 3; pts.push({ x, y, px: x, py: y }); }
+      const fs = parseFloat(getComputedStyle(idc).fontSize) || 16;
+      ax = lan.clientWidth / 2; ropeLen = fs * 12; seg = ropeLen / (N - 1);
+      if (!pts.length) {
+        for (let i = 0; i < N; i++) { const x = ax + i * 7, y = ay + 4 + i * 2; pts.push({ x, y, px: x, py: y }); }
+        pts[N - 1].px = pts[N - 1].x - 22; // strong sideways kick: the opening burst
+      }
     };
     const step = (h, t) => {
-      const g = 2400 * h * h;
+      const g = 2400 * h * h, dmp = Math.pow(0.5, h), mv = 3200 * h;
+      const drive = rm || !lanStart ? 0 : Math.sin(t * 0.0016) * 0.00035 * cl((t - lanStart - 6000) / 3000, 0, 1) * (dragging ? 0 : 1);
       pts[0].x = ax; pts[0].y = ay;
       for (let i = 1; i < N; i++) {
-        const p = pts[i], vx = (p.x - p.px) * 0.996, vy = (p.y - p.py) * 0.996;
+        const p = pts[i], vx = cl((p.x - p.px) * dmp, -mv, mv), vy = cl((p.y - p.py) * dmp, -mv, mv);
         p.px = p.x; p.py = p.y;
-        p.x += vx + (rm ? 0 : Math.sin(t * 0.0009 + i * 0.4) * 0.012 * i); p.y += vy + g;
+        p.x += vx + drive * (i / (N - 1)); p.y += vy + g;
       }
-      for (let it = 0; it < 8; it++) for (let i = 1; i < N; i++) {
+      for (let it = 0; it < 6; it++) for (let i = 1; i < N; i++) {
         const a = pts[i - 1], b = pts[i], dx = b.x - a.x, dy = b.y - a.y, d = Math.hypot(dx, dy) || 1;
         if (d > seg) {
-          const f = (d - seg) / d, wa = i === 1 ? 0 : 1, wb = i === N - 1 ? 0.45 : 1, s2 = wa + wb;
-          a.x += dx * f * wa / s2; a.y += dy * f * wa / s2; b.x -= dx * f * wb / s2; b.y -= dy * f * wb / s2;
+          const f = ((d - seg) / d) * 0.55, wa = i === 1 ? 0 : 1, wb = i === N - 1 ? 0.5 : 1, s2 = wa + wb;
+          a.x += (dx * f * wa) / s2; a.y += (dy * f * wa) / s2; b.x -= (dx * f * wb) / s2; b.y -= (dy * f * wb) / s2;
         }
       }
       if (dragging) { const q = pts[N - 1]; q.x = tx; q.y = ty; }
@@ -181,41 +187,47 @@
     const render = (dt) => {
       const q = pts[N - 1], a = pts[N - 2];
       av += ((-Math.atan2(q.x - a.x, q.y - a.y) - th) * 140 - av * 7) * dt;
-      th = cl(th + av * dt, -1.3, 1.3);
+      th = cl(th + av * dt, -1.4, 1.4);
       idc.style.transform = `translate(${q.x.toFixed(1)}px,${q.y.toFixed(1)}px) rotate(${th.toFixed(3)}rad)`;
       idc.style.setProperty("--sh", (th * 57.3).toFixed(1));
+      let len = 0;
+      for (let i = 1; i < N; i++) len += Math.hypot(pts[i].x - pts[i - 1].x, pts[i].y - pts[i - 1].y);
+      const w = cl(24 / Math.sqrt(Math.max(1, len / ropeLen)), 6, 24); // the strap thins as it stretches
+      sb.style.strokeWidth = w.toFixed(1); sh.style.strokeWidth = Math.max(1.5, w * 0.17).toFixed(1); ss.style.strokeWidth = Math.max(1, w * 0.11).toFixed(1);
       let d = `M${pts[0].x.toFixed(1)},${pts[0].y.toFixed(1)}`;
       for (let i = 1; i < N - 1; i++) { const m = pts[i], n = pts[i + 1]; d += ` Q${m.x.toFixed(1)},${m.y.toFixed(1)} ${((m.x + n.x) / 2).toFixed(1)},${((m.y + n.y) / 2).toFixed(1)}`; }
       d += ` L${q.x.toFixed(1)},${q.y.toFixed(1)}`;
-      sb.setAttribute("d", d); ss.setAttribute("d", d);
+      sb.setAttribute("d", d); sh.setAttribute("d", d); ss.setAttribute("d", d);
     };
-    const lp = (e) => { const r = lan.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
+    const lp = (e) => { const r = lan.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top, r]; };
     idc.addEventListener("pointerdown", (e) => {
       const [x, y] = lp(e), q = pts[N - 1];
       offX = x - q.x; offY = y - q.y; dx0 = x; dy0 = y; tx = q.x; ty = q.y;
       dragging = true; idc.setPointerCapture(e.pointerId); idc.classList.add("grab");
     });
     idc.addEventListener("pointermove", (e) => {
+      const cr = idc.getBoundingClientRect();
+      idc.style.setProperty("--gx", (((e.clientX - cr.left) / cr.width) * 100).toFixed(0) + "%");
+      idc.style.setProperty("--gy", (((e.clientY - cr.top) / cr.height) * 100).toFixed(0) + "%");
       if (!dragging) return;
-      const [x, y] = lp(e);
-      let X = x - offX, Y = y - offY; const ddx = X - ax, ddy = Y - ay, d = Math.hypot(ddx, ddy), m = ropeLen * 1.02;
-      if (d > m) { X = ax + (ddx * m) / d; Y = ay + (ddy * m) / d; }
-      tx = X; ty = Y;
+      const [x, y, r] = lp(e);
+      tx = cl(x - offX, 24 - r.left, innerWidth - 24 - r.left); // drag it anywhere on screen
+      ty = cl(y - offY, ay + 30, innerHeight - 30 - r.top);
     });
     const release = (e) => {
       if (!dragging) return;
       dragging = false; idc.classList.remove("grab");
       const q = pts[N - 1], [x, y] = lp(e);
-      q.px = q.x - cl(q.x - q.px, -28, 28); q.py = q.y - cl(q.y - q.py, -28, 28);
+      q.px = q.x - cl(q.x - q.px, -30, 30); q.py = q.y - cl(q.y - q.py, -30, 30);
       if (Math.hypot(x - dx0, y - dy0) < 5) {
-        q.px = q.x - (Math.random() < 0.5 ? -1 : 1) * 14;
+        q.px = q.x - (Math.random() < 0.5 ? -1 : 1) * 4;
         const r = idc.getBoundingClientRect(); rips.push({ x: r.left + r.width / 2, y: r.top + r.height / 2, t: performance.now() });
       }
     };
     idc.addEventListener("pointerup", release); idc.addEventListener("pointercancel", release);
     idc.addEventListener("keydown", (e) => {
       if (e.key !== "ArrowLeft" && e.key !== "ArrowRight") return;
-      const q = pts[N - 1]; q.px = q.x + (e.key === "ArrowLeft" ? 1 : -1) * 16; e.preventDefault();
+      const q = pts[N - 1]; q.px = q.x + (e.key === "ArrowLeft" ? 1 : -1) * 4; e.preventDefault();
     });
     setup(); addEventListener("resize", setup);
     const lanFrame = (t) => {
@@ -223,35 +235,41 @@
       const dt = Math.min((t - (lanT || t)) / 1000, 1 / 30); lanT = t;
       const b = lan.getBoundingClientRect();
       if (b.bottom < -100 || b.top > innerHeight + 100) return;
-      if (lanOn) { step(dt / 2, t); step(dt / 2, t); }
+      if (lanOn) for (let k = 0; k < 3; k++) step(dt / 3, t);
       render(dt);
     };
     requestAnimationFrame(lanFrame);
   }
 
-  // Loading intro: counts up, waits for fonts and assets, then lifts like a curtain
-  const ld = $("#ld"), ldn = $("#ldn"), ldbar = $("#ldbar");
+  // Cinematic loading intro: grain, title words keyed to progress, then the screen splits open
+  const ld = $("#ld"), ldn = $("#ldn"), ldbar = $("#ldbar"), ldw = $("#ldw");
+  const ldWords = ["Strategy", "Sustainability", "Responsible AI", "Diplomacy", "Engineering", "Abhav Nair"];
   if (ld) {
-    let ready = false, p = 0, over = false;
-    const t0 = performance.now(), minT = rm ? 300 : 1700;
+    let ready = false, p = 0, over = false, wi = -1;
+    const t0 = performance.now(), minT = rm ? 400 : 4600;
+    const ease = (x) => (x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2);
     Promise.all([document.fonts ? document.fonts.ready : 0, new Promise((res) => (document.readyState === "complete" ? res() : addEventListener("load", res)))]).then(() => { ready = true; });
     const finish = () => {
       if (over) return; over = true;
-      ld.classList.add("done"); document.body.classList.remove("loading");
-      setTimeout(() => { lanOn = true; if (lan) lan.classList.add("on"); }, 450);
-      setTimeout(() => ld.remove(), 1300);
+      ld.classList.add("go");
+      setTimeout(() => document.body.classList.remove("loading"), 350);
+      setTimeout(() => { lanOn = true; lanStart = performance.now(); if (lan) lan.classList.add("on"); }, 900);
+      setTimeout(() => ld.remove(), 1700);
     };
     const tick = (now) => {
       if (over) return;
-      const goal = Math.min(ready ? 100 : 88, ((now - t0) / minT) * 100);
-      p += (goal - p) * 0.15;
-      ldn.textContent = Math.round(p); ldbar.style.transform = `scaleX(${(p / 100).toFixed(3)})`;
-      if (ready && now - t0 > minT && p > 99.4) { ldn.textContent = "100"; ldbar.style.transform = "scaleX(1)"; finish(); return; }
+      const el = Math.min((now - t0) / minT, 1), goal = Math.min(ready ? 1 : 0.88, ease(el));
+      p += (goal - p) * 0.2;
+      ldn.textContent = String(Math.round(p * 100)).padStart(3, "0");
+      ldbar.style.transform = `scaleX(${p.toFixed(3)})`;
+      const k = Math.min(ldWords.length - 1, Math.floor(p * ldWords.length));
+      if (k !== wi) { wi = k; ldw.textContent = ldWords[k]; ldw.classList.remove("in"); void ldw.offsetWidth; ldw.classList.add("in"); }
+      if (ready && el >= 1 && p > 0.995) { ldn.textContent = "100"; ldbar.style.transform = "scaleX(1)"; setTimeout(finish, 450); return; }
       requestAnimationFrame(tick);
     };
     requestAnimationFrame(tick);
-    setTimeout(finish, 7000);
-  } else { lanOn = true; if (lan) lan.classList.add("on"); }
+    setTimeout(finish, 9000);
+  } else { lanOn = true; lanStart = performance.now(); if (lan) lan.classList.add("on"); }
 
   // Live elements: clock, ambient ripples, "ongoing" dots, spotlight on boxes
   const clk = $("#clk");
