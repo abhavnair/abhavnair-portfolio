@@ -93,11 +93,6 @@
   const bar = $("#bar"), scene = $("#scene"), secs = $$("main > section"), tls = $$(".tl li"), story = $("#story");
   function update() {
     bar.style.transform = `scaleX(${scrollY / (document.documentElement.scrollHeight - vh)})`;
-    nums.forEach((el) => {
-      const li = el.parentElement, t = rm ? 1 : cl((vh * 0.92 - li.getBoundingClientRect().top) / (vh * 0.5), 0, 1), e = 1 - Math.pow(1 - t, 3);
-      li.style.setProperty("--t", e.toFixed(3));
-      el.textContent = fmt(Math.round(+el.dataset.to * e)) + (t === 1 ? el.dataset.s || "" : "");
-    });
     rib.style.transform = `translate3d(${rbox.getBoundingClientRect().top * 0.6 - vh * 0.6}px,0,0)`;
     hero.style.setProperty("--hp", cl(scrollY / vh, 0, 1).toFixed(3));
     if (ft) { const fr = ft.getBoundingClientRect(); ft.style.setProperty("--fp", cl((vh - fr.top) / (fr.height * 0.9), 0, 1).toFixed(3)); }
@@ -116,6 +111,25 @@
 
   const fmt = (n) => n.toLocaleString("en-US");
   const nums = $$(".n");
+  // Stats: staggered fade-in and a single count-up when the row comes into view
+  const statsEl = $(".stats");
+  const countUp = (el, delay) => {
+    const to = +el.dataset.to, s = el.dataset.s || "", li = el.parentElement;
+    setTimeout(() => {
+      li.classList.add("in");
+      if (rm) { el.textContent = fmt(to) + s; return; }
+      const t0 = performance.now(), dur = 1800;
+      const run = (now) => {
+        const p = cl((now - t0) / dur, 0, 1), e = 1 - Math.pow(1 - p, 4);
+        el.textContent = fmt(Math.round(to * e)) + (p === 1 ? s : "");
+        if (p < 1) requestAnimationFrame(run);
+      };
+      requestAnimationFrame(run);
+    }, delay);
+  };
+  new IntersectionObserver((es, io) => es.forEach((e) => {
+    if (e.isIntersecting) { nums.forEach((el, i) => countUp(el, i * 160)); io.disconnect(); }
+  }), { threshold: 0.3 }).observe(statsEl);
 
 
   // Magnetic email link
