@@ -100,8 +100,8 @@
     story.style.setProperty("--sp", sp.toFixed(3));
     hero.style.setProperty("--hp", cl(scrollY / vh, 0, 1).toFixed(3));
     if (ft) { const fr = ft.getBoundingClientRect(); ft.style.setProperty("--fp", cl((vh - fr.top) / (fr.height * 0.9), 0, 1).toFixed(3)); }
-    const n = Math.round(cl(sp * 1.25, 0, 1) * ws.length);
-    ws.forEach((w, i) => w.classList.toggle("on", i < n));
+    const f = cl(sp * 1.25, 0, 1) * (ws.length + 4);
+    ws.forEach((w, i) => { w.style.opacity = (0.13 + 0.87 * cl((f - i) / 4, 0, 1)).toFixed(3); });
         tls.forEach((li) => {
       const r = li.getBoundingClientRect();
       li.style.setProperty("--o", cl(1.2 - Math.abs(r.top + r.height / 2 - vh / 2) / (vh / 2), 0.18, 1).toFixed(2));
