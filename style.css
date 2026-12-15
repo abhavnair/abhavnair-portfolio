@@ -365,3 +365,15 @@ body.loading .ch,body.loading .tag,body.loading .sub,body.loading .hint,body.loa
 @keyframes ldzoom{from{scale:.88}to{scale:1.05}}
 .ld-logo{filter:invert(1) drop-shadow(0 0 22px rgba(120,170,255,.5))}
 @media(prefers-reduced-motion:reduce){.ld-streak,.ld-bar,.ld-c{animation:none}.ld-streak{transform:none;opacity:.2}}
+
+/* v15: shiny centred progress bar with the count below, clear of the letterbox bars */
+.ld-line{left:50%;right:auto;bottom:calc(11vh + 5.2rem);width:min(62vw,34rem);height:5px;margin-left:calc(min(62vw,34rem) / -2);border-radius:99px;background:rgba(255,255,255,.14);overflow:hidden;z-index:4;box-shadow:0 0 0 1px rgba(255,255,255,.06),0 0 24px rgba(120,170,255,.12)}
+.ld-line i{position:relative;border-radius:99px;background:linear-gradient(90deg,#5b6577,#fff 60%,#cfe0ff);box-shadow:0 0 14px 2px rgba(150,190,255,.7);overflow:hidden}
+.ld-line i::after{content:"";position:absolute;inset:0;background:linear-gradient(100deg,transparent 30%,rgba(255,255,255,.95) 50%,transparent 70%);background-size:220% 100%;animation:barshine 1.3s linear infinite}
+@keyframes barshine{from{background-position:130% 0}to{background-position:-30% 0}}
+.ld-n{left:0;right:0;bottom:calc(11vh + 1.6rem);text-align:center;font-size:clamp(1.8rem,4vw,3rem);line-height:1;letter-spacing:-.02em;z-index:4}
+.ld-n small{font-size:.45em;margin-left:.2em}
+.ld-meta.tl,.ld-meta.tr{top:calc(11vh + 1.2rem)}
+.ld-meta.br{bottom:calc(11vh + 1.2rem)}
+.cr.a,.cr.b{top:calc(11vh + .6rem)}.cr.c,.cr.d{bottom:calc(11vh + .6rem)}
+@media(prefers-reduced-motion:reduce){.ld-line i::after{animation:none}}
