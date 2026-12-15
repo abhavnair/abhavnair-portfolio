@@ -243,7 +243,7 @@
 
   // Cinematic loading intro: grain, title words keyed to progress, then the screen splits open
   const ld = $("#ld"), ldn = $("#ldn"), ldbar = $("#ldbar"), ldw = $("#ldw");
-  const ldWords = ["Strategy", "Sustainability", "Responsible AI", "Diplomacy", "Engineering", "Abhav Nair"];
+  const ldWords = ["Strategy", "Sustainability", "Responsible", "AI", "Abhav R Nair"];
   if (ld) {
     let ready = false, p = 0, over = false, wi = -1;
     const t0 = performance.now(), minT = rm ? 400 : 4600;
