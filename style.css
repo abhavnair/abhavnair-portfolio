@@ -382,3 +382,21 @@ body.loading .ch,body.loading .tag,body.loading .sub,body.loading .hint,body.loa
 #story #words{transform:none;will-change:auto}
 .w{transition:none}
 .pic{transition:none}
+
+/* v17: About without scroll scrubbing: calm one-time reveal, no parallax */
+#story{height:auto}
+#story .sticky{position:relative;height:auto;min-height:100vh;padding-top:7rem;padding-bottom:5rem}
+@supports(height:100svh){#story .sticky{height:auto;min-height:100svh}}
+.w{opacity:.13;transition:opacity .9s ease}
+#story.lit .w{opacity:1}
+.pic{transform:none;transition:none}
+.pic img{clip-path:inset(100% 0 0 0);transform:scale(1.12);transition:clip-path 1.4s cubic-bezier(.2,.8,.2,1) .3s,transform 1.6s cubic-bezier(.2,.8,.2,1) .3s}
+.pic::after{opacity:0;transition:opacity 1s 1.2s}
+#story.lit .pic img{clip-path:inset(0 0 0 0);transform:scale(1)}
+#story.lit .pic::after{opacity:1}
+@media(max-width:720px){#story{height:auto}#story .sticky{padding-top:6rem}}
+@media(prefers-reduced-motion:reduce){.w{opacity:1;transition:none}.pic img{clip-path:none;transform:none;transition:none}.pic::after{opacity:1;transition:none}}
+
+/* loader percentage: small, light, spaced */
+.ld-n{bottom:calc(11vh + 3rem);font:500 .8rem var(--b);letter-spacing:.45em;text-indent:.45em;color:rgba(255,255,255,.72);font-variant-numeric:tabular-nums}
+.ld-n small{font-size:1em;margin-left:.15em;color:rgba(255,255,255,.4)}
