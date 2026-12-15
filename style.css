@@ -377,3 +377,8 @@ body.loading .ch,body.loading .tag,body.loading .sub,body.loading .hint,body.loa
 .ld-meta.br{bottom:calc(11vh + 1.2rem)}
 .cr.a,.cr.b{top:calc(11vh + .6rem)}.cr.c,.cr.d{bottom:calc(11vh + .6rem)}
 @media(prefers-reduced-motion:reduce){.ld-line i::after{animation:none}}
+
+/* v16: smooth About text: no scroll skew, words fade in gradually */
+#story #words{transform:none;will-change:auto}
+.w{transition:none}
+.pic{transition:none}
