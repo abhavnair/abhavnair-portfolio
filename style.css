@@ -400,3 +400,14 @@ body.loading .ch,body.loading .tag,body.loading .sub,body.loading .hint,body.loa
 /* loader percentage: small, light, spaced */
 .ld-n{bottom:calc(11vh + 3rem);font:500 .8rem var(--b);letter-spacing:.45em;text-indent:.45em;color:rgba(255,255,255,.72);font-variant-numeric:tabular-nums}
 .ld-n small{font-size:1em;margin-left:.15em;color:rgba(255,255,255,.4)}
+
+/* v18: stats in one neat row, no blue lines, calm one-time reveal */
+#numbers{padding:10vh var(--pad)}
+.stats{grid-template-columns:repeat(2,1fr);gap:2.6rem 1.5rem}
+@media(min-width:900px){.stats{grid-template-columns:repeat(4,1fr);gap:0 2rem}}
+.stats li{opacity:0;transform:translateY(22px);transition:opacity .9s ease,transform .9s cubic-bezier(.2,.8,.2,1);padding-top:1.4rem;border-top:1px solid var(--ln)}
+.stats li.in{opacity:1;transform:none}
+.stats li::after{content:none;display:none}
+.stats .n{font-size:clamp(2.2rem,4.6vw,4.4rem);transform:none;letter-spacing:-.04em;white-space:nowrap}
+.stats .l{font-size:.95rem;line-height:1.45;max-width:13rem;margin-top:.8rem}
+@media(prefers-reduced-motion:reduce){.stats li{opacity:1;transform:none;transition:none}}
