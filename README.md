@@ -1,59 +1,43 @@
-# Abhav Rajit Nair | Portfolio
+# Abhav Rajit Nair
 
-Personal portfolio of Abhav Rajit Nair: strategy and sustainability consultant, founder of the International Matrix Foundation, UN Millennium Fellow, and Electrical and Computer Engineering student.
+Strategy and sustainability consultant · Founder, International Matrix Foundation · UN Millennium Fellow · Electrical and Computer Engineering student.
 
-**Live site:** https://abhavnair.github.io/abhavnair-portfolio/
+[**Live site →**](https://abhavnair.github.io/abhavnair-portfolio/)
 
-## Overview
+---
 
-A minimalist, scroll-driven portfolio on a white background. The page responds to the cursor and to scrolling, and works on desktop and mobile.
+## Try it
 
-## Features
+Open the site and:
 
-- Loading intro with a progress counter and a curtain reveal
-- Draggable ID card on a lanyard in the hero, with rope physics
-- Interactive dot field background that reacts to the cursor and ripples on click or tap
-- Hero name whose letters change weight with the cursor, plus floating shapes and a live clock
-- Scrolling ticker of roles and a moving strip of associated organisation logos
-- About section with a photo that reveals as you scroll
-- Stats that count up and fill a progress line as you scroll
-- Projects, Global work, Experience and Skills shown as boxed cards, each with a photo carousel beside it
-- Cursor spotlight on cards and live indicators on ongoing roles
-- Mobile layout with a full-screen menu and touch-friendly interactions
-- Respects reduced-motion settings
+1. Watch the cinematic intro.
+2. Move your cursor across the name and the dot field.
+3. Pull the black ID card as far as you like, then let go and watch it bounce back.
+4. Click the role under the name to cycle through titles.
+5. Scroll.
 
-## Structure
+<details>
+<summary><b>What's inside</b></summary>
 
-```
-.
-├── index.html     # Page content and structure
-├── style.css      # Styles, layout and responsive rules
-├── script.js      # Interactions: loader, lanyard physics, dot field, carousels
-├── logo.png       # Header, loader and ID card logo
-├── photo.jpg      # About section and ID card photo
-├── logos/         # logo1.png to logo10.png (Associated with strip)
-├── photos/        # Carousel photos (see below)
-└── README.md
-```
+<br>
 
-## Images to add
+- Cinematic loader: letterbox bars, light streak, film grain, progress counter and a split-screen reveal
+- Black glossy ID card on an elastic lanyard: it swings once, settles, then only moves when you touch it
+- Dot field that reacts to the cursor and ripples on click or tap
+- Hero name whose letters change weight with the cursor
+- Scroll-driven About text, count-up stats and role ticker
+- Projects, Global work, Experience and Skills as cards, each with a photo carousel
+- Footer with socials, the inverted logo and licence details
+- Mobile menu, touch support and reduced-motion support
 
-All filenames are lowercase and case-sensitive on GitHub Pages. Missing images are skipped without breaking the site.
+</details>
 
-| Location | Files |
-|---|---|
-| Root | `logo.png`, `photo.jpg` |
-| `logos/` | `logo1.png` to `logo10.png` |
-| `photos/` | `projects-1.jpg` to `projects-3.jpg` |
-| `photos/` | `global-1.jpg` to `global-3.jpg` |
-| `photos/` | `experience-1.jpg` to `experience-3.jpg` |
-| `photos/` | `skills-1.jpg` to `skills-3.jpg` |
+<details>
+<summary><b>Run locally</b></summary>
 
-## Run locally
+<br>
 
-No build step or dependencies. Open `index.html` in a browser.
-
-To serve it locally instead:
+No build step. Open `index.html`, or serve it:
 
 ```bash
 python3 -m http.server 8000
@@ -61,31 +45,58 @@ python3 -m http.server 8000
 
 Then visit http://localhost:8000.
 
-## Deploy with GitHub Pages
+</details>
 
-1. Push all files and folders to the repository root.
-2. Go to Settings, then Pages.
-3. Under "Build and deployment", choose "Deploy from a branch", select `main` and `/ (root)`, then save.
-4. After the build finishes, the site is live. Hard refresh (Cmd+Shift+R) if you see an old version.
+<details>
+<summary><b>Deploy on GitHub Pages</b></summary>
 
-## Updating content
+<br>
 
-- Text, projects, timeline entries and skills are all in `index.html`.
-- Colours, fonts and spacing are set by the variables at the top of `style.css`.
-- Interactions and animations are in `script.js`.
+1. Push everything to the repo root.
+2. Settings → Pages → Deploy from a branch → `main` / `(root)`.
+3. Hard refresh (Cmd+Shift+R) if you see an old version.
 
-## Built with
+</details>
 
-- HTML, CSS and vanilla JavaScript (no frameworks)
-- Fonts from Google Fonts: Bricolage Grotesque and Hanken Grotesk
+<details>
+<summary><b>Files and images</b></summary>
 
-## Contact
+<br>
 
-- Email: abhavnairofficial@gmail.com
-- LinkedIn: https://www.linkedin.com/in/abhavnair
-- GitHub: https://github.com/abhavnair
-- Medium: https://medium.com/@abhavnairofficial
+```
+.
+├── index.html   content
+├── style.css    styles
+├── script.js    interactions
+├── logo.png     header, loader, ID card, footer
+├── photo.jpg    About section and ID card
+├── logos/       logo1.png to logo10.png
+└── photos/      projects-, global-, experience-, skills- (1 to 3 .jpg)
+```
+
+Filenames are lowercase and case-sensitive on GitHub Pages. Missing images are skipped without breaking the site.
+
+</details>
+
+<details>
+<summary><b>Edit it</b></summary>
+
+<br>
+
+- Text, projects, timeline and skills: `index.html`
+- Colours, fonts, spacing: variables at the top of `style.css`
+- Animations and physics: `script.js`
+
+</details>
+
+---
+
+## Connect
+
+[Email](mailto:abhavnairofficial@gmail.com) · [LinkedIn](https://www.linkedin.com/in/abhavnair) · [GitHub](https://github.com/abhavnair) · [Medium](https://medium.com/@abhavnairofficial)
+
+Plain HTML, CSS and JavaScript. Made with Coke Zero.
 
 ## License
 
-All content, including text, images and personal information, is © Abhav Rajit Nair. All rights reserved.
+© 2026 Abhav Rajit Nair. All rights reserved. No part of this site may be copied or reproduced without written permission.
