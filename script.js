@@ -402,22 +402,24 @@
     sync();
   }
 
-  // Section jumps with a colour wipe
+  // Section jumps with a colour wipe (also used by the map)
   const wipe = $("#wipe");
   const jump = (top) => { if (lenis) lenis.scrollTo(top, { immediate: true, force: true }); else scrollTo({ top, behavior: "instant" }); };
-  $$('a[href^="#"]').forEach((a) => a.addEventListener("click", (e) => {
-    const id = a.getAttribute("href"), tgt = id.length > 1 ? $(id) : null;
-    if (!tgt) return;
-    e.preventDefault();
-    const top = tgt.getBoundingClientRect().top + scrollY;
-    if (rm || !wipe) { jump(top); return; }
+  const goHash = (id) => {
+    const tgt = id && id.length > 1 ? $(id) : null;
+    if (!tgt) return false;
+    const top = Math.max(0, tgt.getBoundingClientRect().top + scrollY - (tgt.matches("li") ? vh * 0.3 : 0));
+    const flash = () => { if (tgt.matches("li")) { tgt.classList.remove("flash"); void tgt.offsetWidth; tgt.classList.add("flash"); } };
+    if (rm || !wipe) { jump(top); flash(); return true; }
     wipe.style.transition = "transform .5s cubic-bezier(.7,0,.2,1)"; wipe.style.transform = "translateY(0)";
     setTimeout(() => {
-      jump(top); update();
+      jump(top); update(); flash();
       wipe.style.transition = "transform .6s cubic-bezier(.7,0,.2,1)"; wipe.style.transform = "translateY(-100%)";
       setTimeout(() => { wipe.style.transition = "none"; wipe.style.transform = ""; }, 650);
     }, 520);
-  }));
+    return true;
+  };
+  $$('a[href^="#"]').forEach((a) => a.addEventListener("click", (e) => { if (goHash(a.getAttribute("href"))) e.preventDefault(); }));
 
   // Magnetic links
   const mags = $$("header nav a,.links a,.ft-cta,.brand");
@@ -466,40 +468,61 @@
     paintTheme();
   });
 
-  // Sound toggle: off by default, soft ambient pad plus tiny hover ticks
+  // Sound toggle: off by default. Higher, louder pad (phone speakers cannot play deep bass), soft bells, tap ticks on touch
   const snd = $("#snd");
-  let ac = null, master = null, soundOn = false, lastBlip = 0;
+  let ac = null, master = null, comp = null, soundOn = false, lastBlip = 0, bellTimer = 0, keep = null;
+  const silentWav = () => {
+    const n = 4000, b = new Uint8Array(44 + n), dv = new DataView(b.buffer), w = (o, t) => [...t].forEach((c, i) => { b[o + i] = c.charCodeAt(0); });
+    w(0, "RIFF"); dv.setUint32(4, 36 + n, true); w(8, "WAVEfmt "); dv.setUint32(16, 16, true); dv.setUint16(20, 1, true); dv.setUint16(22, 1, true);
+    dv.setUint32(24, 8000, true); dv.setUint32(28, 8000, true); dv.setUint16(32, 1, true); dv.setUint16(34, 8, true); w(36, "data"); dv.setUint32(40, n, true); b.fill(128, 44);
+    return URL.createObjectURL(new Blob([b], { type: "audio/wav" }));
+  };
   const buildAudio = () => {
     ac = new (window.AudioContext || window.webkitAudioContext)();
-    master = ac.createGain(); master.gain.value = 0; master.connect(ac.destination);
-    const lp = ac.createBiquadFilter(); lp.type = "lowpass"; lp.frequency.value = 700; lp.connect(master);
-    [110, 164.81, 220.5, 277.2].forEach((f, i) => {
-      const o = ac.createOscillator(); o.type = i % 2 ? "triangle" : "sine"; o.frequency.value = f; o.detune.value = (i - 1.5) * 4;
-      const g = ac.createGain(); g.gain.value = 0.18 / (i + 1); o.connect(g); g.connect(lp); o.start();
+    comp = ac.createDynamicsCompressor(); comp.connect(ac.destination);
+    master = ac.createGain(); master.gain.value = 0; master.connect(comp);
+    const lp = ac.createBiquadFilter(); lp.type = "lowpass"; lp.frequency.value = 1800; lp.connect(master);
+    [[110, 0.5], [220, 0.6], [261.63, 0.45], [329.63, 0.45], [440, 0.32], [659.25, 0.2]].forEach(([f, a], i) => {
+      const o = ac.createOscillator(); o.type = i < 2 ? "sine" : "triangle"; o.frequency.value = f; o.detune.value = (i - 2.5) * 5;
+      const g = ac.createGain(); g.gain.value = a * 0.5; o.connect(g); g.connect(lp); o.start();
     });
-    const lfo = ac.createOscillator(); lfo.frequency.value = 0.07; const lg = ac.createGain(); lg.gain.value = 250; lfo.connect(lg); lg.connect(lp.frequency); lfo.start();
+    const lfo = ac.createOscillator(); lfo.frequency.value = 0.08; const lg = ac.createGain(); lg.gain.value = 500; lfo.connect(lg); lg.connect(lp.frequency); lfo.start();
+  };
+  const bell = () => {
+    if (!soundOn || !ac) return;
+    const t = ac.currentTime, f = [523.25, 587.33, 659.25, 783.99, 880][Math.floor(Math.random() * 5)], o = ac.createOscillator(), g = ac.createGain();
+    o.type = "sine"; o.frequency.value = f;
+    g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.18, t + 0.02); g.gain.exponentialRampToValueAtTime(0.0001, t + 2.2);
+    o.connect(g); g.connect(master); o.start(t); o.stop(t + 2.3);
   };
   snd.addEventListener("click", () => {
     try {
       if (!ac) buildAudio();
-      soundOn = !soundOn; ac.resume();
-      master.gain.setTargetAtTime(soundOn ? 0.07 : 0, ac.currentTime, 0.6);
+      soundOn = !soundOn;
+      if (navigator.audioSession) navigator.audioSession.type = "playback"; // iPhone: play even with the silent switch on
+      if (!keep) { keep = new Audio(silentWav()); keep.loop = true; keep.setAttribute("playsinline", ""); }
+      if (soundOn) { const p = keep.play(); if (p) p.catch(() => {}); } else keep.pause();
+      ac.resume();
+      master.gain.setTargetAtTime(soundOn ? 0.5 : 0, ac.currentTime, 0.5);
+      clearInterval(bellTimer); if (soundOn) { bell(); bellTimer = setInterval(bell, 2600); }
       snd.setAttribute("aria-pressed", soundOn); snd.title = "Sound (" + (soundOn ? "on" : "off") + ")";
-    } catch (e) {}
+    } catch (err) { console.warn("Sound unavailable", err); }
   });
-  document.addEventListener("pointerover", (e) => {
+  const sndTick = (e) => {
     if (!soundOn || !ac || !e.target.closest("a,.pc,.chip,button,.idc")) return;
     const n = performance.now(); if (n - lastBlip < 90) return; lastBlip = n;
     const t = ac.currentTime, o = ac.createOscillator(), g = ac.createGain();
-    o.type = "sine"; o.frequency.value = 720 + Math.random() * 160;
-    g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.03, t + 0.006); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.12);
-    o.connect(g); g.connect(ac.destination); o.start(t); o.stop(t + 0.14);
-  });
+    o.type = "sine"; o.frequency.value = 880 + Math.random() * 300;
+    g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.16, t + 0.006); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.16);
+    o.connect(g); g.connect(comp); o.start(t); o.stop(t + 0.18);
+  };
+  document.addEventListener("pointerover", (e) => { if (e.pointerType === "mouse") sndTick(e); });
+  document.addEventListener("pointerdown", (e) => { if (e.pointerType !== "mouse") sndTick(e); });
 
-  // World map: dotted land, glowing places, animated arcs
+  // World map: dotted land, World/India views, clickable places that jump to the matching part of the page
   const gm = $("#gm");
   if (gm) {
-    const g = gm.getContext("2d");
+    const g = gm.getContext("2d"), box = gm.parentElement, tip = $("#gmtip"), linksEl = $("#gmlinks"), tabs = $$(".gm-tabs button");
     const polys = [
       [[-168,66],[-162,70],[-141,70],[-125,72],[-95,73],[-82,69],[-82,63],[-94,59],[-90,56],[-80,52],[-79,58],[-77,62],[-70,60],[-64,60],[-56,52],[-60,47],[-66,45],[-70,42],[-74,40],[-76,35],[-81,31],[-80,26],[-82,28],[-84,30],[-90,29],[-94,29],[-97,26],[-97,22],[-95,19],[-91,19],[-90,21],[-87,21],[-88,16],[-84,15],[-83,10],[-80,8],[-78,8],[-80,7],[-86,12],[-92,14],[-96,16],[-105,20],[-109,25],[-115,30],[-118,32],[-121,35],[-124,40],[-124,48],[-128,51],[-133,57],[-140,60],[-148,61],[-153,58],[-160,56],[-165,60]],
       [[-78,8],[-72,12],[-62,10],[-52,5],[-50,0],[-44,-2],[-35,-6],[-39,-14],[-41,-22],[-48,-26],[-54,-34],[-58,-38],[-65,-41],[-66,-47],[-69,-52],[-72,-54],[-74,-48],[-73,-40],[-71,-30],[-70,-18],[-76,-14],[-81,-5],[-80,0],[-77,4]],
@@ -514,61 +537,141 @@
       [[109,2],[117,7],[119,1],[116,-4],[110,-3]],
       [[44,-25],[50,-15],[47,-13],[44,-17]]
     ];
+    const india = [[74.5,37],[77.8,35.5],[79.2,32.8],[78.7,31],[80.2,30.2],[81.1,30.1],[84,27.9],[88,27.3],[88.8,28],[92,27.9],[96,29.2],[97.3,28],[95.6,26.2],[94.6,24.4],[93.4,22.9],[92.4,21.6],[91.5,22.8],[90,22.2],[88.6,21.7],[87,20.8],[86.4,19.9],[85,19.3],[83.3,17.8],[82,16.5],[80.5,15.7],[80.3,13.4],[79.9,11.6],[79.3,10.3],[78.2,8.9],[77.5,8.1],[76.6,9],[75.4,11.8],[74.6,14.4],[73.4,16.8],[72.8,19.2],[72.7,21.1],[72.2,21.9],[70.4,20.9],[69,22.2],[68.4,23.5],[70,24.3],[71.3,24.5],[70.6,27.5],[72,30],[74,31.5],[74.8,32.8],[74.4,35]];
+    const lanka = [[79.8,9.6],[81.8,7.6],[81.3,6],[80,6],[79.8,7.8]];
     const inside = (x, y, p) => { let c = false; for (let i = 0, k = p.length - 1; i < p.length; k = i++) { const xi = p[i][0], yi = p[i][1], xj = p[k][0], yj = p[k][1]; if ((yi > y) !== (yj > y) && x < ((xj - xi) * (y - yi)) / (yj - yi) + xi) c = !c; } return c; };
-    const land = [];
-    for (let la = 78; la > -56; la -= 2.6) for (let lo = -168; lo < 190; lo += 2.6) if (polys.some((p) => inside(lo, la, p))) land.push([lo, la]);
-    const places = [
-      { n: "Thiruvananthapuram", lo: 76.9, la: 8.5, side: 1 },
-      { n: "Dubai", lo: 55.3, la: 25.2, side: -1 },
-      { n: "New York", lo: -74, la: 40.7, side: -1 },
-      { n: "Harvard", lo: -71.1, la: 42.4, side: 1 }
+    const inIndia = (x, y) => inside(x, y, india) || inside(x, y, lanka);
+    const wland = [], fine = [];
+    for (let la = 78; la > -56; la -= 2.6) for (let lo = -168; lo < 190; lo += 2.6) if (polys.some((p) => inside(lo, la, p))) wland.push([lo, la, inIndia(lo, la)]);
+    for (let la = 37; la > 5.5; la -= 0.45) for (let lo = 67; lo < 98.5; lo += 0.45) if (inIndia(lo, la)) fine.push([lo, la]);
+
+    const WORLD = [
+      { n: "Thiruvananthapuram", lo: 76.9, la: 8.5, side: -1, dy: 14, zoom: true, s: "Home base. Zoom in to see where I have chaired and worked across India." },
+      { n: "UAE", lo: 55.3, la: 25.2, side: -1, dy: 0, href: "#g-uae", s: "Ambassador for India, International Diplomats (UAE)." },
+      { n: "New York", lo: -74, la: 40.7, side: -1, dy: 10, href: "#g-ioy", s: "Ambassador for India, International Organization of Youth (IOY)." },
+      { n: "Harvard", lo: -71.1, la: 42.4, side: 1, dy: -10, href: "#g-harvard", s: "Delegate, Harvard Youth Leadership Summit (HPAIR, Harvard College)." },
+      { n: "Europe", lo: 10, la: 50, side: 1, dy: 0, href: "#g-imf", s: "International Matrix Foundation collaborations with European universities." },
+      { n: "Southeast Asia", lo: 102, la: 10, side: 1, dy: 0, href: "#g-imf", s: "International Matrix Foundation collaborations with Southeast Asian universities." }
     ];
-    const arcs = [[0, 1], [0, 2], [0, 3]];
-    const LON0 = -170, LON1 = 190, LAT0 = 80, LAT1 = -58;
-    let W = 0, H = 0, prog = rm ? 1 : 0, vis = false, started = 0;
-    const P = (lo, la) => [((lo - LON0) / (LON1 - LON0)) * W, ((LAT0 - la) / (LAT0 - LAT1)) * H];
-    const fit = () => {
-      const dpr = Math.min(devicePixelRatio || 1, 2);
-      W = gm.clientWidth; H = Math.round(W * 0.42);
-      gm.width = W * dpr; gm.height = H * dpr; gm.style.height = H + "px";
-      g.setTransform(dpr, 0, 0, dpr, 0, 0);
-      draw(performance.now());
-    };
-    const bez = (a, b, t) => { const cx = (a[0] + b[0]) / 2, cy = Math.min(a[1], b[1]) - Math.hypot(b[0] - a[0], b[1] - a[1]) * 0.32; const u = 1 - t; return [u * u * a[0] + 2 * u * t * cx + t * t * b[0], u * u * a[1] + 2 * u * t * cy + t * t * b[1]]; };
+    const IND = [
+      { n: "Thiruvananthapuram", lo: 76.94, la: 8.52, side: -1, dy: 4, href: "#g-sg", s: "Home base. Secretary-General, Rajadhani MUN 2025, Kerala's first international MUN." },
+      { n: "IIT Bombay", lo: 72.91, la: 19.13, side: -1, dy: 0, href: "#g-chair", s: "Chaired committees at IIT Bombay." },
+      { n: "IIT Madras", lo: 80.23, la: 12.99, side: 1, dy: 0, href: "#g-chair", s: "Chaired committees at IIT Madras." },
+      { n: "IIT Roorkee", lo: 77.89, la: 29.86, side: 1, dy: 0, href: "#g-chair", s: "Chaired committees at IIT Roorkee." },
+      { n: "IIT Kharagpur", lo: 87.31, la: 22.32, side: 1, dy: 0, href: "#g-chair", s: "Chaired committees at IIT Kharagpur." },
+      { n: "NIT Rourkela", lo: 84.85, la: 22.26, side: -1, dy: -9, href: "#g-chair", s: "Chaired committees at NIT Rourkela." },
+      { n: "KIIT, Bhubaneswar", lo: 85.82, la: 20.35, side: 1, dy: 8, href: "#g-chair", s: "Chaired committees at KIIT, including KIIT IS MUN 2026." },
+      { n: "NIT Agartala", lo: 91.28, la: 23.83, side: 1, dy: 4, href: "#g-chair", s: "Chaired committees at NIT Agartala." },
+      { n: "IIIT Guwahati", lo: 91.7, la: 26.19, side: 1, dy: -2, href: "#g-chair", s: "Chaired committees at IIIT Guwahati." }
+    ];
+    const GROUPS = { world: WORLD, india: IND };
+    let view = "world", vt = 0, W = 0, curH = 0, dpr = 1, vis = false, lastN = 0, hov = null, sel = null, lastType = "mouse";
+    const arcStart = { world: null, india: null }, hit = [];
+    const lerp = (a, b, t) => a + (b - a) * t;
+    const bez = (a, b, t) => { const cx = (a[0] + b[0]) / 2, cy = Math.min(a[1], b[1]) - Math.hypot(b[0] - a[0], b[1] - a[1]) * 0.3; const u = 1 - t; return [u * u * a[0] + 2 * u * t * cx + t * t * b[0], u * u * a[1] + 2 * u * t * cy + t * t * b[1]]; };
+
     function draw(now) {
-      g.clearRect(0, 0, W, H);
-      const r = Math.max(0.9, W / 360 * 0.95);
-      g.fillStyle = dark ? "rgba(255,255,255,.2)" : "rgba(0,0,0,.17)";
-      land.forEach(([lo, la]) => { const [x, y] = P(lo, la); g.beginPath(); g.arc(x, y, r, 0, 6.283); g.fill(); });
-      const pts = places.map((p) => P(p.lo, p.la));
-      arcs.forEach(([i, k], idx) => {
-        const a = pts[i], b = pts[k], pa = cl(prog * 3 - idx * 0.8, 0, 1), e = 1 - Math.pow(1 - pa, 3);
-        if (e <= 0) return;
-        g.beginPath(); g.moveTo(a[0], a[1]);
-        for (let s = 1; s <= 60; s++) { const q = bez(a, b, (s / 60) * e); g.lineTo(q[0], q[1]); }
-        g.strokeStyle = "rgba(31,111,197,.75)"; g.lineWidth = 1.5; g.shadowColor = "rgba(31,111,197,.8)"; g.shadowBlur = 8; g.stroke(); g.shadowBlur = 0;
-        if (pa >= 1 && !rm) { const q = bez(a, b, ((now / 2600 + idx * 0.31) % 1)); g.fillStyle = "#fff"; g.shadowColor = "#5aa0ff"; g.shadowBlur = 12; g.beginPath(); g.arc(q[0], q[1], 2.6, 0, 6.283); g.fill(); g.shadowBlur = 0; }
+      const dt = Math.min(now - (lastN || now), 60); lastN = now;
+      const tgt = view === "india" ? 1 : 0;
+      vt = rm ? tgt : vt + Math.max(-dt / 950, Math.min(dt / 950, tgt - vt));
+      const e = vt * vt * (3 - 2 * vt);
+      const H = Math.round(lerp(W * 0.42, Math.min(W * 0.95, 640), e));
+      if (H !== curH) { curH = H; gm.width = Math.round(W * dpr); gm.height = Math.round(H * dpr); gm.style.height = H + "px"; }
+      g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, W, H);
+      const lon0 = lerp(-170, 66, e), lon1 = lerp(190, 99, e), lat0 = lerp(80, 38, e), lat1 = lerp(-58, 5, e);
+      const s = Math.min(W / (lon1 - lon0), H / (lat0 - lat1)), cx = (lon0 + lon1) / 2, cy = (lat0 + lat1) / 2;
+      const X = (lo) => W / 2 + (lo - cx) * s, Y = (la) => H / 2 - (la - cy) * s;
+      const base = dark ? "255,255,255" : "0,0,0", a0 = dark ? 0.2 : 0.17, r0 = Math.max(0.9, (W / 360) * 0.95);
+      const stA = `rgba(${base},${a0})`, stB = `rgba(${base},${(a0 * (1 - 0.8 * e)).toFixed(3)})`, stC = `rgba(${base},${(a0 * (1 - e)).toFixed(3)})`;
+      wland.forEach(([lo, la, ind]) => {
+        const x = X(lo), y = Y(la); if (x < -4 || x > W + 4 || y < -4 || y > H + 4) return;
+        if (ind && e > 0.98) return;
+        g.fillStyle = ind ? stC : e > 0 ? stB : stA; g.beginPath(); g.arc(x, y, r0, 0, 6.283); g.fill();
       });
+      if (e > 0.01) {
+        g.fillStyle = `rgba(${base},${(a0 * 1.2 * e).toFixed(3)})`;
+        const rf = Math.max(1.3, Math.min(3.4, s * 0.13));
+        fine.forEach(([lo, la]) => { const x = X(lo), y = Y(la); if (x < -4 || x > W + 4 || y < -4 || y > H + 4) return; g.beginPath(); g.arc(x, y, rf, 0, 6.283); g.fill(); });
+      }
+      hit.length = 0;
       const fs = Math.max(10, Math.min(13, W / 70));
-      g.font = `600 ${fs}px "Hanken Grotesk",sans-serif`;
-      places.forEach((p, i) => {
-        const [x, y] = pts[i], s = rm ? 0 : (Math.sin(now / 500 + i) + 1) / 2;
-        g.strokeStyle = `rgba(31,111,197,${0.5 - s * 0.4})`; g.lineWidth = 1.5; g.beginPath(); g.arc(x, y, 4 + s * 9, 0, 6.283); g.stroke();
-        g.fillStyle = "#1f6fc5"; g.shadowColor = "rgba(31,111,197,.9)"; g.shadowBlur = 10; g.beginPath(); g.arc(x, y, 3.4, 0, 6.283); g.fill(); g.shadowBlur = 0;
-        g.fillStyle = dark ? "#e6e8ec" : "#111"; g.textAlign = p.side > 0 ? "left" : "right"; g.textBaseline = "middle";
-        g.globalAlpha = cl(prog * 2 - 0.2, 0, 1); g.fillText(p.n, x + p.side * 10, y + (i === 3 ? -9 : i === 2 ? 9 : 0)); g.globalAlpha = 1;
+      [["world", 1 - e], ["india", e]].forEach(([key, v]) => {
+        if (v < 0.02) return;
+        const list = GROUPS[key], pts = list.map((p) => [X(p.lo), Y(p.la)]);
+        if (arcStart[key] === null) arcStart[key] = now;
+        g.globalAlpha = v;
+        for (let j = 1; j < list.length; j++) {
+          const a = pts[0], b = pts[j], pa = rm ? 1 : Math.max(0, Math.min(1, (now - arcStart[key] - (j - 1) * 180) / 1000)), ea = 1 - Math.pow(1 - pa, 3);
+          if (ea <= 0) continue;
+          g.beginPath(); g.moveTo(a[0], a[1]);
+          for (let k = 1; k <= 50; k++) { const q = bez(a, b, (k / 50) * ea); g.lineTo(q[0], q[1]); }
+          g.strokeStyle = "rgba(31,111,197,.7)"; g.lineWidth = 1.4; g.shadowColor = "rgba(31,111,197,.8)"; g.shadowBlur = 7; g.stroke(); g.shadowBlur = 0;
+          if (pa >= 1 && !rm) { const q = bez(a, b, (now / 2600 + j * 0.27) % 1); g.fillStyle = "#fff"; g.shadowColor = "#5aa0ff"; g.shadowBlur = 10; g.beginPath(); g.arc(q[0], q[1], 2.3, 0, 6.283); g.fill(); g.shadowBlur = 0; }
+        }
+        list.forEach((p, i) => {
+          const [x, y] = pts[i], on = hov === p || sel === p, pulse = rm ? 0 : (Math.sin(now / 500 + i) + 1) / 2;
+          g.strokeStyle = `rgba(31,111,197,${on ? 0.9 : 0.5 - pulse * 0.4})`; g.lineWidth = 1.5; g.beginPath(); g.arc(x, y, (on ? 9 : 4) + pulse * 8, 0, 6.283); g.stroke();
+          g.fillStyle = "#1f6fc5"; g.shadowColor = "rgba(31,111,197,.9)"; g.shadowBlur = 10; g.beginPath(); g.arc(x, y, on ? 5 : 3.4, 0, 6.283); g.fill(); g.shadowBlur = 0;
+          g.font = `${on ? 700 : 600} ${fs}px "Hanken Grotesk",sans-serif`; g.fillStyle = dark ? "#e6e8ec" : "#111"; g.textAlign = p.side > 0 ? "left" : "right"; g.textBaseline = "middle";
+          g.fillText(p.n, x + p.side * 11, y + (p.dy || 0));
+          if (v > 0.6) hit.push({ p, x, y });
+        });
+        g.globalAlpha = 1;
       });
+      if (hov) { const h = hit.find((q) => q.p === hov); if (h) placeTip(h); }
     }
-    const loop = (now) => {
-      if (!vis) return;
-      if (!started) started = now;
-      if (prog < 1) prog = Math.min(1, (now - started) / 3200);
-      draw(now);
-      requestAnimationFrame(loop);
+    const placeTip = (h) => {
+      tip.innerHTML = `<b>${h.p.n}</b><span>${h.p.s}</span><i>${h.p.zoom ? "Click to zoom in" : "Click to view on this page"} &rarr;</i>`;
+      tip.classList.add("on");
+      const w = tip.offsetWidth, left = Math.max(w / 2 + 4, Math.min(box.clientWidth - w / 2 - 4, gm.offsetLeft + h.x));
+      tip.style.left = left + "px"; tip.style.top = gm.offsetTop + h.y + "px";
     };
-    new IntersectionObserver((es) => es.forEach((e) => { vis = e.isIntersecting; if (vis && !rm) requestAnimationFrame(loop); }), { threshold: 0.2 }).observe(gm);
+    const redraw = () => { if (rm || !vis) draw(performance.now()); };
+    const setHover = (p) => {
+      if (hov === p) return;
+      hov = p; gm.style.cursor = p ? "pointer" : "";
+      if (!p) tip.classList.remove("on");
+      redraw();
+    };
+    const act = (p) => { if (p.zoom) setView("india"); else goHash(p.href); };
+    const pick = (e) => {
+      const r = gm.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top, R = e.pointerType === "touch" ? 26 : 16;
+      let best = null, bd = R;
+      hit.forEach((h) => { const d = Math.hypot(h.x - x, h.y - y); if (d < bd) { bd = d; best = h.p; } });
+      return best;
+    };
+    gm.addEventListener("pointerdown", (e) => { lastType = e.pointerType; });
+    gm.addEventListener("pointermove", (e) => { if (e.pointerType !== "touch") setHover(pick(e)); });
+    gm.addEventListener("pointerleave", () => { if (lastType !== "touch") setHover(null); });
+    gm.addEventListener("click", (e) => {
+      const p = pick(e);
+      if (!p) { sel = null; setHover(null); return; }
+      if (lastType === "touch" && sel !== p) { sel = p; setHover(p); redraw(); return; }
+      act(p);
+    });
+    const buildLinks = () => {
+      linksEl.innerHTML = "";
+      GROUPS[view].forEach((p) => {
+        const a = document.createElement("a"); a.href = p.zoom ? "#global" : p.href; a.textContent = p.zoom ? p.n + " (zoom in)" : p.n;
+        a.addEventListener("click", (e) => { e.preventDefault(); act(p); });
+        a.addEventListener("mouseenter", () => setHover(p)); a.addEventListener("mouseleave", () => setHover(null));
+        a.addEventListener("focus", () => setHover(p)); a.addEventListener("blur", () => setHover(null));
+        linksEl.appendChild(a);
+      });
+    };
+    function setView(v) {
+      if (v === view) return;
+      view = v; sel = null; arcStart[v] = performance.now(); hov = null; tip.classList.remove("on");
+      tabs.forEach((b) => { const on = b.dataset.v === v; b.classList.toggle("on", on); b.setAttribute("aria-selected", on); });
+      buildLinks(); redraw();
+    }
+    tabs.forEach((b) => b.addEventListener("click", () => setView(b.dataset.v)));
+    buildLinks();
+    const loop = (now) => { if (!vis) return; draw(now); requestAnimationFrame(loop); };
+    new IntersectionObserver((es) => es.forEach((en) => { vis = en.isIntersecting; if (vis && !rm) { lastN = 0; requestAnimationFrame(loop); } }), { threshold: 0.1 }).observe(gm);
+    const fit = () => { W = gm.clientWidth; dpr = Math.min(devicePixelRatio || 1, 2); curH = 0; draw(performance.now()); };
     addEventListener("resize", fit); fit();
-    thm.addEventListener("click", () => draw(performance.now()));
+    thm.addEventListener("click", redraw);
   }
 
   size(); update();
