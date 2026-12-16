@@ -411,3 +411,9 @@ body.loading .ch,body.loading .tag,body.loading .sub,body.loading .hint,body.loa
 .stats .n{font-size:clamp(2.2rem,4.6vw,4.4rem);transform:none;letter-spacing:-.04em;white-space:nowrap}
 .stats .l{font-size:.95rem;line-height:1.45;max-width:13rem;margin-top:.8rem}
 @media(prefers-reduced-motion:reduce){.stats li{opacity:1;transform:none;transition:none}}
+
+/* v19: hero background video (hero only) */
+.hv{position:absolute;inset:0;z-index:-1;overflow:hidden;pointer-events:none;-webkit-mask-image:linear-gradient(#000 70%,transparent);mask-image:linear-gradient(#000 70%,transparent)}
+.hv video{width:100%;height:100%;object-fit:cover;opacity:0;transition:opacity 1.2s ease}
+.hv video.on{opacity:.4}
+.hv::after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,rgba(255,255,255,.75),rgba(255,255,255,.25) 60%,rgba(255,255,255,.1))}
