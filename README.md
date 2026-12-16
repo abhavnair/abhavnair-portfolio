@@ -27,7 +27,7 @@ Strategy and sustainability consultant · Founder, International Matrix Foundati
 - **Motion:** smooth inertial scrolling (Lenis, desktop only), section wipe transitions, heading mask reveals, magnetic links, 3D project card tilt, context-aware cursor labels
 - **About:** one-time word-by-word reveal, no scroll scrubbing, so it stays smooth on mobile
 - **Stats:** staggered fade-in with a single count-up
-- **Global work:** self-drawing timeline and a canvas world map with animated arcs between Thiruvananthapuram, Dubai, New York and Harvard
+- **Global work:** self-drawing timeline and an interactive map with World and India views. Click a place (Harvard, New York, UAE, IIT Bombay and more) to jump to the matching entry on the page
 - **Skills:** chips pop in and drift
 - **Footer:** socials, an inverted logo that glides into the centre and glows with the cursor, licence line
 - **Extras:** light/dark theme (remembered), optional ambient sound (off by default), mobile menu, reduced-motion support
