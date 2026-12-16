@@ -352,6 +352,14 @@
   $$(".rv").forEach((el) => vo.observe(el));
   $$(".chip").forEach((c, i) => { c.style.transitionDelay = "0s"; });
 
+  // Hero background video: plays only while the hero is on screen
+  const hv = $("#hv");
+  if (hv && !rm) {
+    hv.muted = true;
+    new IntersectionObserver((es) => es.forEach((e) => { if (e.isIntersecting) { const p = hv.play(); if (p) p.catch(() => {}); } else hv.pause(); }), { threshold: 0.05 }).observe(hero);
+    hv.addEventListener("playing", () => hv.classList.add("on"));
+  } else if (hv) hv.closest(".hv").remove();
+
   size(); update();
   addEventListener("load", () => { update(); });
   requestAnimationFrame(frame);
