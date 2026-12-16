@@ -87,7 +87,7 @@ Then visit http://localhost:8000.
 ├── script.js    interactions
 ├── logo.png     header, loader, ID card, footer
 ├── photo.jpg    About section and ID card
-├── video/       hero.mp4 (muted, under 5 MB) and optional poster.jpg
+├── video/       hero.mp4 (wide), hero-mobile.mp4 (vertical 9:16), optional poster.jpg
 ├── logos/       logo1.png to logo10.png
 └── photos/      projects-, global-, experience-, skills- (1 to 3 .jpg)
 ```
