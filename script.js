@@ -425,6 +425,7 @@
 
   // Footer logo reacts to the cursor
   const ftPanel = $(".ft-panel"), ftBig = $(".ft-big");
+  if (ftBig) new IntersectionObserver((es, io) => es.forEach((e) => { if (e.isIntersecting) { ftBig.classList.add("in"); io.disconnect(); } }), { threshold: 0.4 }).observe(ftBig);
   if (ftPanel && ftBig && !isTouch) {
     ftPanel.addEventListener("pointermove", (e) => {
       const r = ftBig.getBoundingClientRect();
