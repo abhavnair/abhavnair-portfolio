@@ -526,3 +526,15 @@ html[data-th=dark] .tools button{background:rgba(20,21,25,.85)}
 #snd[aria-pressed=true]{background:var(--ac);color:#fff;border-color:var(--ac)}
 html[data-th=dark] .gm-tabs{background:rgba(255,255,255,.08)}
 @media(prefers-reduced-motion:reduce){.tl li.flash{animation:none}}
+
+/* v23: loader without letterbox bars, cooler black, tidy edges */
+.ld-bar{display:none}
+.ld-half{background:linear-gradient(180deg,#03050a,#070b14)}
+.ld-half.b{background:linear-gradient(180deg,#070b14,#03050a)}
+.ld-vig{background:radial-gradient(ellipse at 50% 48%,rgba(52,96,190,.16),transparent 52%),radial-gradient(ellipse at center,transparent 38%,rgba(0,2,8,.85))}
+.ld-meta{position:absolute}
+.ld-meta.tl,.ld-meta.tr{top:2rem}
+.ld-meta.br{bottom:2rem}
+.ld-line{bottom:4.6rem}
+.ld-n{bottom:2.2rem}
+.ld-streak{box-shadow:0 0 40px 8px rgba(90,140,255,.5)}
