@@ -363,8 +363,22 @@
   const hv = $("#hv");
   if (hv && !rm) {
     hv.muted = true;
-    new IntersectionObserver((es) => es.forEach((e) => { if (e.isIntersecting) { const p = hv.play(); if (p) p.catch(() => {}); } else hv.pause(); }), { threshold: 0.05 }).observe(hero);
+    let heroVis = false, mobileFailed = false;
+    const portrait = matchMedia("(max-width: 720px) and (orientation: portrait)");
+    const playIf = () => { if (heroVis) { const p = hv.play(); if (p) p.catch(() => {}); } else hv.pause(); };
+    const pick = () => {
+      const s = portrait.matches && !mobileFailed ? "video/hero-mobile.mp4" : "video/hero.mp4";
+      if (hv.getAttribute("src") === s) return;
+      hv.classList.remove("on"); hv.setAttribute("src", s); hv.load(); playIf();
+    };
+    hv.addEventListener("error", () => {
+      if (!mobileFailed && (hv.getAttribute("src") || "").includes("mobile")) { mobileFailed = true; pick(); }
+      else hv.closest(".hv").remove();
+    });
+    portrait.addEventListener("change", pick);
+    new IntersectionObserver((es) => es.forEach((e) => { heroVis = e.isIntersecting; playIf(); }), { threshold: 0.05 }).observe(hero);
     hv.addEventListener("playing", () => hv.classList.add("on"));
+    pick();
   } else if (hv) hv.closest(".hv").remove();
 
 
