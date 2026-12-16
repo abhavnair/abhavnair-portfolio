@@ -545,3 +545,8 @@ html[data-th=dark] .gm-tabs{background:rgba(255,255,255,.08)}
 @media(max-width:720px){.pic{width:min(46vw,11rem);aspect-ratio:4/5}}
 /* ID card: cut-out sits on the blue panel */
 .idp img{object-fit:contain;object-position:50% 100%}
+
+/* v25: ID card photo on plain white; bigger About photo */
+.idp{background:#fff;border-color:rgba(255,255,255,.3)}
+.pic{flex:0 0 min(38vw,32rem)}
+@media(max-width:720px){.pic{width:min(62vw,16rem);flex:none}}
