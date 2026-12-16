@@ -538,3 +538,10 @@ html[data-th=dark] .gm-tabs{background:rgba(255,255,255,.08)}
 .ld-line{bottom:4.6rem}
 .ld-n{bottom:2.2rem}
 .ld-streak{box-shadow:0 0 40px 8px rgba(90,140,255,.5)}
+
+/* v24: About photo as a natural cut-out that fades into the page */
+.pic::after{display:none}
+.pic img{border-radius:0;object-fit:contain;object-position:50% 100%;filter:grayscale(1) contrast(1.05);-webkit-mask-image:linear-gradient(#000 62%,transparent 98%);mask-image:linear-gradient(#000 62%,transparent 98%)}
+@media(max-width:720px){.pic{width:min(46vw,11rem);aspect-ratio:4/5}}
+/* ID card: cut-out sits on the blue panel */
+.idp img{object-fit:contain;object-position:50% 100%}
