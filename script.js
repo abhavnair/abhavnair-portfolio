@@ -2,6 +2,7 @@
   const $ = (s) => document.querySelector(s), $$ = (s) => [...document.querySelectorAll(s)];
   const rm = matchMedia("(prefers-reduced-motion: reduce)").matches;
   const cl = (v, a, b) => Math.min(b, Math.max(a, v));
+  let dark = document.documentElement.dataset.th === "dark";
   let mx = innerWidth / 2, my = innerHeight / 2, cx2 = mx, cy2 = my, vw, vh;
 
   // Hero name: split into letters so each can react to the cursor
@@ -53,7 +54,7 @@
         const rx = px - rp.x, ry = py - rp.y, rd = Math.hypot(rx, ry) || 1, dl = Math.abs(rd - (t - rp.t) * 0.7);
         if (dl < 70) { const q = 1 - dl / 70; k = Math.max(k, q); x += (rx / rd) * q * 16; y += (ry / rd) * q * 16; }
       }
-      ctx.fillStyle = k > 0 ? `rgba(31,111,197,${0.25 + k * 0.75})` : "rgba(0,0,0,.14)";
+      ctx.fillStyle = k > 0 ? `rgba(31,111,197,${0.25 + k * 0.75})` : dark ? "rgba(255,255,255,.14)" : "rgba(0,0,0,.14)";
       ctx.beginPath(); ctx.arc(x, y, 1.3 + k * 2.2, 0, 6.283); ctx.fill();
     }
     if (sy < vh) chs.forEach((c, i) => {
@@ -90,6 +91,7 @@
 
   // Pinned horizontal project track
 
+  const tlEl = $(".tl");
   const bar = $("#bar"), scene = $("#scene"), secs = $$("main > section"), tls = $$(".tl li"), story = $("#story");
   function update() {
     bar.style.transform = `scaleX(${scrollY / (document.documentElement.scrollHeight - vh)})`;
@@ -99,9 +101,14 @@
         tls.forEach((li) => {
       const r = li.getBoundingClientRect();
       li.style.setProperty("--o", cl(1.2 - Math.abs(r.top + r.height / 2 - vh / 2) / (vh / 2), 0.18, 1).toFixed(2));
+      li.classList.toggle("seen", r.top < vh * 0.62);
     });
+    if (tlEl) { const tr = tlEl.getBoundingClientRect(); tlEl.style.setProperty("--tp", cl((vh * 0.6 - tr.top) / tr.height, 0, 1).toFixed(3)); }
     const cur = secs.find((s) => { const r = s.getBoundingClientRect(); return r.top <= vh / 2 && r.bottom > vh / 2; });
-    if (cur) scene.textContent = cur.dataset.name;
+    if (cur && scene.textContent !== cur.dataset.name) {
+      scene.textContent = cur.dataset.name;
+      scene.classList.remove("sw"); void scene.offsetWidth; scene.classList.add("sw");
+    }
   }
   const rib = $("#ribbon"), rbox = rib.parentElement, ft = $("#ft");
   let tick = false;
@@ -359,6 +366,189 @@
     new IntersectionObserver((es) => es.forEach((e) => { if (e.isIntersecting) { const p = hv.play(); if (p) p.catch(() => {}); } else hv.pause(); }), { threshold: 0.05 }).observe(hero);
     hv.addEventListener("playing", () => hv.classList.add("on"));
   } else if (hv) hv.closest(".hv").remove();
+
+
+  // ===== v19: immersive layer =====
+  const isTouch = matchMedia("(hover: none)").matches;
+
+  // Smooth inertial scrolling (desktop wheel only; touch stays native)
+  let lenis = null;
+  if (typeof Lenis !== "undefined" && !rm) {
+    lenis = new Lenis({ duration: 1.15, easing: (t) => Math.min(1, 1.001 - Math.pow(2, -10 * t)) });
+    const lr = (t) => { lenis.raf(t); requestAnimationFrame(lr); };
+    requestAnimationFrame(lr);
+    const sync = () => { const b = document.body.classList; if (b.contains("loading") || b.contains("menu")) lenis.stop(); else lenis.start(); };
+    new MutationObserver(sync).observe(document.body, { attributes: true, attributeFilter: ["class"] });
+    sync();
+  }
+
+  // Section jumps with a colour wipe
+  const wipe = $("#wipe");
+  const jump = (top) => { if (lenis) lenis.scrollTo(top, { immediate: true, force: true }); else scrollTo({ top, behavior: "instant" }); };
+  $$('a[href^="#"]').forEach((a) => a.addEventListener("click", (e) => {
+    const id = a.getAttribute("href"), tgt = id.length > 1 ? $(id) : null;
+    if (!tgt) return;
+    e.preventDefault();
+    const top = tgt.getBoundingClientRect().top + scrollY;
+    if (rm || !wipe) { jump(top); return; }
+    wipe.style.transition = "transform .5s cubic-bezier(.7,0,.2,1)"; wipe.style.transform = "translateY(0)";
+    setTimeout(() => {
+      jump(top); update();
+      wipe.style.transition = "transform .6s cubic-bezier(.7,0,.2,1)"; wipe.style.transform = "translateY(-100%)";
+      setTimeout(() => { wipe.style.transition = "none"; wipe.style.transform = ""; }, 650);
+    }, 520);
+  }));
+
+  // Magnetic links
+  const mags = $$("header nav a,.links a,.ft-cta,.brand");
+  if (!isTouch) addEventListener("pointermove", () => mags.forEach((el) => {
+    const r = el.getBoundingClientRect();
+    if (r.bottom < 0 || r.top > vh) return;
+    const dx = mx - (r.left + r.width / 2), dy = my - (r.top + r.height / 2);
+    el.style.translate = Math.hypot(dx, dy) < Math.max(r.width, r.height) * 0.9 ? `${(dx * 0.25).toFixed(1)}px ${(dy * 0.35).toFixed(1)}px` : "";
+  }));
+
+  // 3D tilt on project cards
+  if (!isTouch) $$(".pc").forEach((el) => {
+    el.addEventListener("pointermove", (e) => {
+      const r = el.getBoundingClientRect(), x = (e.clientX - r.left) / r.width - 0.5, y = (e.clientY - r.top) / r.height - 0.5;
+      el.style.setProperty("--ry", (x * 10).toFixed(2) + "deg"); el.style.setProperty("--rx", (-y * 8).toFixed(2) + "deg");
+    });
+    el.addEventListener("pointerleave", () => { el.style.removeProperty("--rx"); el.style.removeProperty("--ry"); });
+  });
+
+  // Context-aware cursor label
+  document.addEventListener("pointerover", (e) => {
+    const t = e.target, L = t.closest(".idc,.car") ? "Drag" : t.closest(".pc") ? "Read" : t.closest('a[href^="mailto"],.ft-cta') ? "Email" : "";
+    if (L) cur.dataset.l = L; else delete cur.dataset.l;
+  });
+
+  // Footer logo reacts to the cursor
+  const ftPanel = $(".ft-panel"), ftBig = $(".ft-big");
+  if (ftPanel && ftBig && !isTouch) {
+    ftPanel.addEventListener("pointermove", (e) => {
+      const r = ftBig.getBoundingClientRect();
+      ftBig.style.setProperty("--lx", (((e.clientX - (r.left + r.width / 2)) / r.width) * 40).toFixed(1) + "px");
+      ftBig.style.setProperty("--lg", "1");
+    });
+    ftPanel.addEventListener("pointerleave", () => { ftBig.style.setProperty("--lx", "0px"); ftBig.style.setProperty("--lg", "0"); });
+  }
+
+  // Theme toggle
+  const thm = $("#thm");
+  const paintTheme = () => { thm.textContent = dark ? "☀" : "☾"; };
+  paintTheme();
+  thm.addEventListener("click", () => {
+    dark = !dark;
+    if (dark) document.documentElement.dataset.th = "dark"; else delete document.documentElement.dataset.th;
+    try { localStorage.setItem("th", dark ? "dark" : "light"); } catch (e) {}
+    paintTheme();
+  });
+
+  // Sound toggle: off by default, soft ambient pad plus tiny hover ticks
+  const snd = $("#snd");
+  let ac = null, master = null, soundOn = false, lastBlip = 0;
+  const buildAudio = () => {
+    ac = new (window.AudioContext || window.webkitAudioContext)();
+    master = ac.createGain(); master.gain.value = 0; master.connect(ac.destination);
+    const lp = ac.createBiquadFilter(); lp.type = "lowpass"; lp.frequency.value = 700; lp.connect(master);
+    [110, 164.81, 220.5, 277.2].forEach((f, i) => {
+      const o = ac.createOscillator(); o.type = i % 2 ? "triangle" : "sine"; o.frequency.value = f; o.detune.value = (i - 1.5) * 4;
+      const g = ac.createGain(); g.gain.value = 0.18 / (i + 1); o.connect(g); g.connect(lp); o.start();
+    });
+    const lfo = ac.createOscillator(); lfo.frequency.value = 0.07; const lg = ac.createGain(); lg.gain.value = 250; lfo.connect(lg); lg.connect(lp.frequency); lfo.start();
+  };
+  snd.addEventListener("click", () => {
+    try {
+      if (!ac) buildAudio();
+      soundOn = !soundOn; ac.resume();
+      master.gain.setTargetAtTime(soundOn ? 0.07 : 0, ac.currentTime, 0.6);
+      snd.setAttribute("aria-pressed", soundOn); snd.title = "Sound (" + (soundOn ? "on" : "off") + ")";
+    } catch (e) {}
+  });
+  document.addEventListener("pointerover", (e) => {
+    if (!soundOn || !ac || !e.target.closest("a,.pc,.chip,button,.idc")) return;
+    const n = performance.now(); if (n - lastBlip < 90) return; lastBlip = n;
+    const t = ac.currentTime, o = ac.createOscillator(), g = ac.createGain();
+    o.type = "sine"; o.frequency.value = 720 + Math.random() * 160;
+    g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.03, t + 0.006); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.12);
+    o.connect(g); g.connect(ac.destination); o.start(t); o.stop(t + 0.14);
+  });
+
+  // World map: dotted land, glowing places, animated arcs
+  const gm = $("#gm");
+  if (gm) {
+    const g = gm.getContext("2d");
+    const polys = [
+      [[-168,66],[-162,70],[-141,70],[-125,72],[-95,73],[-82,69],[-82,63],[-94,59],[-90,56],[-80,52],[-79,58],[-77,62],[-70,60],[-64,60],[-56,52],[-60,47],[-66,45],[-70,42],[-74,40],[-76,35],[-81,31],[-80,26],[-82,28],[-84,30],[-90,29],[-94,29],[-97,26],[-97,22],[-95,19],[-91,19],[-90,21],[-87,21],[-88,16],[-84,15],[-83,10],[-80,8],[-78,8],[-80,7],[-86,12],[-92,14],[-96,16],[-105,20],[-109,25],[-115,30],[-118,32],[-121,35],[-124,40],[-124,48],[-128,51],[-133,57],[-140,60],[-148,61],[-153,58],[-160,56],[-165,60]],
+      [[-78,8],[-72,12],[-62,10],[-52,5],[-50,0],[-44,-2],[-35,-6],[-39,-14],[-41,-22],[-48,-26],[-54,-34],[-58,-38],[-65,-41],[-66,-47],[-69,-52],[-72,-54],[-74,-48],[-73,-40],[-71,-30],[-70,-18],[-76,-14],[-81,-5],[-80,0],[-77,4]],
+      [[-10,36],[-9,43],[-2,44],[-4,48],[2,51],[8,54],[9,57],[11,58],[18,60],[22,65],[26,70],[30,70],[40,67],[40,60],[40,50],[30,46],[28,41],[24,38],[20,40],[16,38],[12,44],[8,44],[3,43],[-2,37]],
+      [[-17,21],[-10,30],[-6,36],[10,37],[20,33],[32,31],[35,28],[43,12],[51,12],[45,2],[40,-4],[40,-15],[35,-24],[32,-29],[25,-34],[18,-34],[14,-22],[12,-6],[9,4],[-8,4],[-16,12]],
+      [[26,70],[60,70],[80,73],[110,77],[140,72],[170,70],[180,66],[160,60],[155,52],[142,46],[135,43],[127,38],[122,40],[122,30],[110,20],[108,12],[104,9],[100,13],[98,8],[103,1],[98,16],[92,22],[88,22],[80,15],[77,8],[73,17],[68,24],[58,25],[56,26],[50,30],[48,28],[56,19],[44,12],[35,28],[36,36],[28,41],[40,50],[40,60],[40,67]],
+      [[114,-22],[122,-18],[130,-12],[137,-12],[142,-11],[146,-19],[153,-26],[150,-37],[141,-38],[135,-35],[128,-32],[115,-34]],
+      [[-55,60],[-45,60],[-20,70],[-20,82],[-55,82],[-70,76]],
+      [[-5,50],[1,51],[-2,56],[-5,58],[-6,54]],
+      [[130,31],[135,35],[140,40],[142,45],[145,43],[141,36],[136,33]],
+      [[95,5],[104,-4],[106,-6],[98,0]],
+      [[109,2],[117,7],[119,1],[116,-4],[110,-3]],
+      [[44,-25],[50,-15],[47,-13],[44,-17]]
+    ];
+    const inside = (x, y, p) => { let c = false; for (let i = 0, k = p.length - 1; i < p.length; k = i++) { const xi = p[i][0], yi = p[i][1], xj = p[k][0], yj = p[k][1]; if ((yi > y) !== (yj > y) && x < ((xj - xi) * (y - yi)) / (yj - yi) + xi) c = !c; } return c; };
+    const land = [];
+    for (let la = 78; la > -56; la -= 2.6) for (let lo = -168; lo < 190; lo += 2.6) if (polys.some((p) => inside(lo, la, p))) land.push([lo, la]);
+    const places = [
+      { n: "Thiruvananthapuram", lo: 76.9, la: 8.5, side: 1 },
+      { n: "Dubai", lo: 55.3, la: 25.2, side: -1 },
+      { n: "New York", lo: -74, la: 40.7, side: -1 },
+      { n: "Harvard", lo: -71.1, la: 42.4, side: 1 }
+    ];
+    const arcs = [[0, 1], [0, 2], [0, 3]];
+    const LON0 = -170, LON1 = 190, LAT0 = 80, LAT1 = -58;
+    let W = 0, H = 0, prog = rm ? 1 : 0, vis = false, started = 0;
+    const P = (lo, la) => [((lo - LON0) / (LON1 - LON0)) * W, ((LAT0 - la) / (LAT0 - LAT1)) * H];
+    const fit = () => {
+      const dpr = Math.min(devicePixelRatio || 1, 2);
+      W = gm.clientWidth; H = Math.round(W * 0.42);
+      gm.width = W * dpr; gm.height = H * dpr; gm.style.height = H + "px";
+      g.setTransform(dpr, 0, 0, dpr, 0, 0);
+      draw(performance.now());
+    };
+    const bez = (a, b, t) => { const cx = (a[0] + b[0]) / 2, cy = Math.min(a[1], b[1]) - Math.hypot(b[0] - a[0], b[1] - a[1]) * 0.32; const u = 1 - t; return [u * u * a[0] + 2 * u * t * cx + t * t * b[0], u * u * a[1] + 2 * u * t * cy + t * t * b[1]]; };
+    function draw(now) {
+      g.clearRect(0, 0, W, H);
+      const r = Math.max(0.9, W / 360 * 0.95);
+      g.fillStyle = dark ? "rgba(255,255,255,.2)" : "rgba(0,0,0,.17)";
+      land.forEach(([lo, la]) => { const [x, y] = P(lo, la); g.beginPath(); g.arc(x, y, r, 0, 6.283); g.fill(); });
+      const pts = places.map((p) => P(p.lo, p.la));
+      arcs.forEach(([i, k], idx) => {
+        const a = pts[i], b = pts[k], pa = cl(prog * 3 - idx * 0.8, 0, 1), e = 1 - Math.pow(1 - pa, 3);
+        if (e <= 0) return;
+        g.beginPath(); g.moveTo(a[0], a[1]);
+        for (let s = 1; s <= 60; s++) { const q = bez(a, b, (s / 60) * e); g.lineTo(q[0], q[1]); }
+        g.strokeStyle = "rgba(31,111,197,.75)"; g.lineWidth = 1.5; g.shadowColor = "rgba(31,111,197,.8)"; g.shadowBlur = 8; g.stroke(); g.shadowBlur = 0;
+        if (pa >= 1 && !rm) { const q = bez(a, b, ((now / 2600 + idx * 0.31) % 1)); g.fillStyle = "#fff"; g.shadowColor = "#5aa0ff"; g.shadowBlur = 12; g.beginPath(); g.arc(q[0], q[1], 2.6, 0, 6.283); g.fill(); g.shadowBlur = 0; }
+      });
+      const fs = Math.max(10, Math.min(13, W / 70));
+      g.font = `600 ${fs}px "Hanken Grotesk",sans-serif`;
+      places.forEach((p, i) => {
+        const [x, y] = pts[i], s = rm ? 0 : (Math.sin(now / 500 + i) + 1) / 2;
+        g.strokeStyle = `rgba(31,111,197,${0.5 - s * 0.4})`; g.lineWidth = 1.5; g.beginPath(); g.arc(x, y, 4 + s * 9, 0, 6.283); g.stroke();
+        g.fillStyle = "#1f6fc5"; g.shadowColor = "rgba(31,111,197,.9)"; g.shadowBlur = 10; g.beginPath(); g.arc(x, y, 3.4, 0, 6.283); g.fill(); g.shadowBlur = 0;
+        g.fillStyle = dark ? "#e6e8ec" : "#111"; g.textAlign = p.side > 0 ? "left" : "right"; g.textBaseline = "middle";
+        g.globalAlpha = cl(prog * 2 - 0.2, 0, 1); g.fillText(p.n, x + p.side * 10, y + (i === 3 ? -9 : i === 2 ? 9 : 0)); g.globalAlpha = 1;
+      });
+    }
+    const loop = (now) => {
+      if (!vis) return;
+      if (!started) started = now;
+      if (prog < 1) prog = Math.min(1, (now - started) / 3200);
+      draw(now);
+      requestAnimationFrame(loop);
+    };
+    new IntersectionObserver((es) => es.forEach((e) => { vis = e.isIntersecting; if (vis && !rm) requestAnimationFrame(loop); }), { threshold: 0.2 }).observe(gm);
+    addEventListener("resize", fit); fit();
+    thm.addEventListener("click", () => draw(performance.now()));
+  }
 
   size(); update();
   addEventListener("load", () => { update(); });
