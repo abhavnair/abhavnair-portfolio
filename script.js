@@ -371,11 +371,17 @@
       if (hv.getAttribute("src") === s) return;
       hv.classList.remove("on"); hv.setAttribute("src", s); hv.load(); playIf();
     };
+    let retried = false;
     hv.addEventListener("error", () => {
       if (!mobileFailed && (hv.getAttribute("src") || "").includes("mobile")) { mobileFailed = true; pick(); }
-      else hv.closest(".hv").remove();
+      else if (!retried) { retried = true; setTimeout(() => { hv.load(); playIf(); }, 800); }
+      else hv.closest(".hv").classList.add("off");
     });
-    portrait.addEventListener("change", pick);
+    if (portrait.addEventListener) portrait.addEventListener("change", pick); else if (portrait.addListener) portrait.addListener(pick);
+    // Some browsers (Safari, data saver) block autoplay: start on the first touch, click or scroll
+    const kick = () => { if (heroVis && hv.paused) playIf(); };
+    ["pointerdown", "touchstart", "keydown", "scroll"].forEach((ev) => addEventListener(ev, kick, { passive: true }));
+    hv.addEventListener("canplay", playIf);
     new IntersectionObserver((es) => es.forEach((e) => { heroVis = e.isIntersecting; playIf(); }), { threshold: 0.05 }).observe(hero);
     hv.addEventListener("playing", () => hv.classList.add("on"));
     pick();
