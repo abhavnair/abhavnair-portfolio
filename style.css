@@ -550,3 +550,6 @@ html[data-th=dark] .gm-tabs{background:rgba(255,255,255,.08)}
 .idp{background:#fff;border-color:rgba(255,255,255,.3)}
 .pic{flex:0 0 min(38vw,32rem)}
 @media(max-width:720px){.pic{width:min(62vw,16rem);flex:none}}
+
+/* v26: ID card has its own photo (a regular JPG, fills the panel) */
+.idp img{object-fit:cover;object-position:50% 25%}
