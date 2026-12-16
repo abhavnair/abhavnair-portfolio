@@ -494,3 +494,10 @@ html[data-th=dark] .ft-panel{box-shadow:0 0 0 1px rgba(255,255,255,.08)}
 html[data-th=dark] .car{background:#1a1b20}
 html[data-th=dark] .brand img{filter:invert(1)}
 html[data-th=dark] .tools button{background:rgba(20,21,25,.85)}
+
+/* v20: footer logo glides into the centre of the panel and settles */
+.ft-panel{padding-bottom:clamp(1.6rem,4vw,3rem)}
+.ft-big{flex:1;height:auto;min-height:clamp(10rem,26vw,18rem);align-items:center;justify-content:center;margin-top:1rem}
+.ft-logo{width:auto;max-width:70%;height:clamp(8rem,22vw,15rem);max-height:none;object-fit:contain;object-position:center;opacity:0;transform:translateY(70%) scale(.78);transition:transform 1.6s cubic-bezier(.16,1,.3,1),opacity 1.1s ease,translate .35s ease-out,filter .4s}
+.ft-big.in .ft-logo{opacity:1;transform:none}
+@media(prefers-reduced-motion:reduce){.ft-logo{opacity:1;transform:none;transition:none}}
