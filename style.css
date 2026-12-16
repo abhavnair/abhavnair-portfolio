@@ -504,3 +504,4 @@ html[data-th=dark] .tools button{background:rgba(20,21,25,.85)}
 
 /* v21: no scroll zoom on phones; the portrait video already fits */
 @media(max-width:720px){.hv video{transform:none}}
+.hv.off{display:none}
