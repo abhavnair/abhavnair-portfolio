@@ -553,3 +553,7 @@ html[data-th=dark] .gm-tabs{background:rgba(255,255,255,.08)}
 
 /* v26: ID card has its own photo (a regular JPG, fills the panel) */
 .idp img{object-fit:cover;object-position:50% 25%}
+
+/* v27: ID photo always fills its panel edge to edge (no white gaps) */
+.idc .idp{background:#0b0b0d}
+.idc .idp img{object-fit:cover!important;object-position:50% 30%!important;width:100%;height:100%}
