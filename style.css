@@ -505,3 +505,24 @@ html[data-th=dark] .tools button{background:rgba(20,21,25,.85)}
 /* v21: no scroll zoom on phones; the portrait video already fits */
 @media(max-width:720px){.hv video{transform:none}}
 .hv.off{display:none}
+
+/* v22: interactive map, jump highlight, active sound button */
+.gmap{position:relative}
+.gm-head{display:flex;justify-content:space-between;align-items:center;gap:1rem;margin-bottom:.8rem}
+.gm-head .kick{margin:0}
+.gm-tabs{display:flex;gap:.2rem;padding:.25rem;border-radius:99px;background:rgba(0,0,0,.06)}
+.gm-tabs button{border:0;background:none;padding:.35rem .95rem;border-radius:99px;font:600 .85rem var(--b);color:var(--mut);cursor:pointer;transition:background .25s,color .25s}
+.gm-tabs button.on{background:var(--ac);color:#fff}
+.gm-tip{position:absolute;z-index:3;pointer-events:none;max-width:16rem;padding:.65rem .85rem;border-radius:12px;background:#0f1013;color:#fff;font-size:.82rem;line-height:1.4;box-shadow:0 12px 30px rgba(0,0,0,.3);opacity:0;transform:translate(-50%,-100%) translateY(-14px);transition:opacity .15s}
+.gm-tip.on{opacity:1}
+.gm-tip b{display:block;margin-bottom:.15rem}
+.gm-tip span{display:block;color:#b8bec9}
+.gm-tip i{display:block;margin-top:.35rem;font-style:normal;color:#7db7ff;font-weight:600}
+.gm-links{display:flex;flex-wrap:wrap;gap:.5rem;margin-top:1rem}
+.gm-links a{border:1px solid var(--ln);border-radius:99px;padding:.3rem .85rem;font-size:.88rem;transition:background .2s,color .2s,border-color .2s}
+.gm-links a:hover,.gm-links a:focus-visible{background:var(--ac);border-color:var(--ac);color:#fff}
+.tl li.flash{animation:jflash 2.2s ease-out}
+@keyframes jflash{0%,35%{box-shadow:0 0 0 3px rgba(31,111,197,.85),0 16px 44px rgba(31,111,197,.3)}100%{box-shadow:0 6px 24px rgba(0,0,0,.08)}}
+#snd[aria-pressed=true]{background:var(--ac);color:#fff;border-color:var(--ac)}
+html[data-th=dark] .gm-tabs{background:rgba(255,255,255,.08)}
+@media(prefers-reduced-motion:reduce){.tl li.flash{animation:none}}
