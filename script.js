@@ -1212,7 +1212,7 @@
     }
     function toggle(v) {
       open = v === undefined ? !open : v;
-      panel.classList.toggle("open", open); panel.setAttribute("aria-hidden", !open); btn.setAttribute("aria-expanded", open);
+      panel.classList.toggle("open", open); back.classList.toggle("on", open); panel.setAttribute("aria-hidden", !open); btn.setAttribute("aria-expanded", open);
       nudge.classList.remove("on");
       if (open) {
         if (!greeted) { greeted = true; setPose("wave", 2200); say(GREET); }
@@ -1259,7 +1259,11 @@
       }
       toggle();
     });
-    $(".fri-x").addEventListener("click", () => { toggle(false); btn.focus(); });
+    // Spotlight-style: the panel lives on <body> (so flying never moves it), with a soft backdrop and an "esc" button inside the input bar
+    const back = document.createElement("div"); back.id = "fribackdrop"; document.body.appendChild(back); document.body.appendChild(panel);
+    back.addEventListener("pointerdown", () => { toggle(false); });
+    const xb = $(".fri-x"); xb.textContent = "esc"; xb.setAttribute("aria-label", "Close chat"); form.appendChild(xb);
+    xb.addEventListener("click", () => { toggle(false); btn.focus(); });
     document.addEventListener("keydown", (e) => { if (e.key === "Escape" && open) { toggle(false); btn.focus(); } });
     const hist = []; let hp = 0;
     form.addEventListener("submit", (e) => { e.preventDefault(); const v = inp.value; inp.value = ""; if (v.trim()) { hist.push(v); hp = hist.length; } ask(v); });
