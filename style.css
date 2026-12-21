@@ -612,3 +612,17 @@ html[data-th=dark] .fri-b{background:#1c1d22}
 html[data-th=dark] .fri-nudge{background:#f2f3f5;color:#0b0b0d}
 @media(max-width:720px){.fri-btn{width:64px}.fri-nudge{left:56px;bottom:54px}}
 @media(prefers-reduced-motion:reduce){.fri-float,.fri-eye,.fri-glow,.fri-ant,.fri-wave,.fri-talk{animation:none}.fri-panel{transition:none}}
+
+/* v29: Friday flies */
+.fri-fly{will-change:transform}
+.fri-fly .fri-btn{filter:drop-shadow(0 16px 18px rgba(31,111,197,.45))}
+.fri-fly .fri-glow{animation:none;opacity:1;transform-box:fill-box;transform-origin:center;transform:scale(1.5)}
+.fri-btn svg{will-change:transform}
+@media(max-width:720px){.fri-nudge{white-space:normal;width:11.5rem}}
+
+/* v30: project buttons */
+.pc .pl{margin:.2rem 0 .4rem;padding-left:1.1rem;display:flex;flex-direction:column;gap:.45rem;font-size:.95em}
+.pbtns{display:flex;flex-wrap:wrap;gap:.7rem;margin-top:.9rem}
+.pbtn{display:inline-block;padding:.7rem 1.3rem;border-radius:999px;background:var(--ac);color:#fff;font-weight:600;text-decoration:none;border:1px solid var(--ac);transition:transform .25s,box-shadow .25s}
+.pbtn:hover{transform:translateY(-2px);box-shadow:0 8px 20px rgba(31,111,197,.3)}
+.pbtn.alt{background:transparent;color:var(--ac)}
