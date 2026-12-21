@@ -30,7 +30,7 @@ Strategy and sustainability consultant · Founder, International Matrix Foundati
 - **Global work:** self-drawing timeline and an interactive map with World and India views. Click a place (Harvard, New York, UAE, IIT Bombay and more) to jump to the matching entry on the page
 - **Skills:** chips pop in and drift
 - **Footer:** socials, an inverted logo that glides into the centre and glows with the cursor, licence line
-- **Aura:** a floating robot assistant (Abhav's personal AI assistant) that answers questions about the site from built-in content (no server, nothing stored). She takes a short flight to a random spot every 10 seconds
+- **Aura:** a floating robot assistant (Abhav's personal AI assistant) with her own "Meet Aura" section and poster. Rule-based, no server. Answers about Abhav, general knowledge (80+ topics), maths and equations, 30 jokes, riddles, a quiz, games, timers, dates, text tools, and site controls (dark mode, sound, jump to sections). Remembers your name and taught answers on your device only. Takes a short flight every 10 seconds.
 - **Extras:** light/dark theme (remembered), optional ambient sound (off by default), mobile menu, reduced-motion support
 
 </details>
