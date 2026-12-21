@@ -441,7 +441,7 @@
 
   // Context-aware cursor label
   document.addEventListener("pointerover", (e) => {
-    const t = e.target, L = t.closest(".idc,.car") ? "Drag" : t.closest(".pc") ? "Read" : t.closest('a[href^="mailto"],.ft-cta') ? "Email" : "";
+    const t = e.target, L = t.closest(".fri-btn") ? "Ask" : t.closest(".idc,.car") ? "Drag" : t.closest(".pc") ? "Read" : t.closest('a[href^="mailto"],.ft-cta') ? "Email" : "";
     if (L) cur.dataset.l = L; else delete cur.dataset.l;
   });
 
@@ -672,6 +672,127 @@
     const fit = () => { W = gm.clientWidth; dpr = Math.min(devicePixelRatio || 1, 2); curH = 0; draw(performance.now()); };
     addEventListener("resize", fit); fit();
     thm.addEventListener("click", redraw);
+  }
+
+
+  // ===== Friday: the site assistant. Answers come only from what is on this site =====
+  const fri = $("#fri");
+  if (fri) {
+    const btn = $("#fribtn"), panel = $("#fripanel"), msgs = $("#frimsgs"), chipsEl = $("#frichips"), form = $("#friform"), inp = $("#friin"), nudge = $("#frinudge"), face = $("#frface"), armR = $("#friarm"), armIn = $("#friarmin");
+    const E = (cx, cy, rx, ry) => `<ellipse class="fri-eye" cx="${cx}" cy="${cy}" rx="${rx}" ry="${ry}" fill="#8fc0ff"/>`;
+    const cheeks = '<circle cx="67" cy="100" r="4.5" fill="#3d7dd8" opacity=".55"/><circle cx="133" cy="100" r="4.5" fill="#3d7dd8" opacity=".55"/>';
+    const FACES = {
+      idle: `<g>${E(82, 84, 9, 12)}${E(118, 84, 9, 12)}<circle cx="85" cy="80" r="3" fill="#fff"/><circle cx="121" cy="80" r="3" fill="#fff"/><path d="M92 103 q8 7 16 0" stroke="#8fc0ff" stroke-width="3.5" fill="none" stroke-linecap="round"/>${cheeks}</g>`,
+      happy: `<g><path d="M72 88 q10 -14 20 0" stroke="#8fc0ff" stroke-width="5" fill="none" stroke-linecap="round"/><path d="M108 88 q10 -14 20 0" stroke="#8fc0ff" stroke-width="5" fill="none" stroke-linecap="round"/><path d="M90 100 q10 12 20 0 z" fill="#8fc0ff"/>${cheeks}</g>`,
+      think: `<g>${E(85, 80, 9, 12)}${E(121, 80, 9, 12)}<circle cx="88" cy="75" r="3" fill="#fff"/><circle cx="124" cy="75" r="3" fill="#fff"/><path d="M94 104 h12" stroke="#8fc0ff" stroke-width="3.5" stroke-linecap="round"/></g><g fill="#8fc0ff"><circle class="fri-dot" cx="156" cy="40" r="4"/><circle class="fri-dot" cx="168" cy="30" r="4"/><circle class="fri-dot" cx="181" cy="20" r="4"/></g>`,
+      talk: `<g>${E(82, 82, 9, 12)}${E(118, 82, 9, 12)}<circle cx="85" cy="78" r="3" fill="#fff"/><circle cx="121" cy="78" r="3" fill="#fff"/><ellipse class="fri-talk" cx="100" cy="104" rx="8" ry="6" fill="#8fc0ff"/>${cheeks}</g>`
+    };
+    let pose = "", poseT = 0, open = false, greeted = false, busy = false, nudged = false;
+    const setPose = (p, ms) => {
+      const f = p === "wave" ? "happy" : p;
+      if (p !== pose) { pose = p; face.innerHTML = FACES[f]; armR.classList.toggle("fri-wave", p === "wave"); armIn.setAttribute("transform", p === "wave" ? "rotate(0 140 158)" : "rotate(-10 140 158)"); }
+      clearTimeout(poseT); if (ms) poseT = setTimeout(() => setPose("idle"), ms);
+    };
+    setPose("idle");
+
+    const B = (t, h) => ({ t, h }), U = (t, u) => ({ t, u });
+    const MAIL = "mailto:abhavnairofficial@gmail.com";
+    const DEFAULT = ["What does Abhav do?", "Show his projects", "Where has he chaired?", "How can I contact him?"];
+    const KB = [
+      { k: [/\b(hi|hello|hey|hii|namaste|good (morning|afternoon|evening))\b/], t: "Hi! I'm Friday, Abhav's assistant. Ask me about his projects, experience, skills or how to reach him.", n: DEFAULT },
+      { k: [/\b(who (is|are) (abhav|he)|about abhav|about him|introduce|what does (abhav|he) do|what do(es)? abhav do|summary|overview|background)\b/], t: "Abhav Rajit Nair is a strategy and sustainability consultant with a focus on Responsible AI & ESG. He's a final-year Electrical and Computer Engineering student, a United Nations Millennium Fellow and the founder of the International Matrix Foundation.", b: [B("About", "#story"), B("Experience", "#path")], n: ["Show his projects", "Where has he chaired?", "What are his skills?"] },
+      { k: [/\b(who are you|your name|what are you|are you (an? )?(ai|bot|robot)|friday)\b/], t: "I'm Friday, a small assistant built into this site. I'm not connected to the internet or a big AI. I only know what's on these pages, so I can answer about Abhav's work, but not general topics.", n: DEFAULT },
+      { k: [/\bprojects?\b/, /\b(built|build|made)\b/], t: "Abhav's projects: Flux Dock (a subsurface wireless charging dock for autonomous vehicles, his final-year project), Wireless Power Transfer using Magnetic Resonance Induction, Nanorobotics in Advancing Biomedicine, EcoCollect (a smart waste management app), Hosp-Ease (a smart hospital automation system) and The Web Scraper. Ask me about any of them.", b: [B("See projects", "#work")], n: ["Tell me about Flux Dock", "What is EcoCollect?", "What are his skills?"] },
+      { k: [/\b(flux|dock|subsurface|servo)\b/], t: "Flux Dock is his final-year project (team of 4): a proof-of-concept charging dock where a transmitter coil sits below the surface and is lifted by a servo mechanism when an IR sensor detects a vehicle. An ESP32 generates a 150 kHz switching waveform to drive a MOSFET half-bridge, and the receiver firmware is validated with 193 passing unit tests.", b: [B("See projects", "#work")], n: ["Show his projects", "What are his skills?"] },
+      { k: [/\b(wireless power|magnetic resonance|induction|wpt)\b/], t: "His third-year mini project was a resonant inductive coupling-based EV charging system, with AC-DC conversion, boost converters and an H-bridge inverter (ESP32 + TLP250). He evaluated efficiency and resonance tuning.", b: [B("See projects", "#work")], n: ["Tell me about Flux Dock", "Show his projects"] },
+      { k: [/\b(nano\w*|biomedicine|seminar)\b/], t: "Nanorobotics in Advancing Biomedicine was a paper presentation seminar. He analysed translational challenges of nanorobotic systems, including biocompatibility, control systems and regulatory constraints, and presented frameworks linking nanotechnology and AI-assisted control.", b: [B("See projects", "#work")], n: ["Show his projects"] },
+      { k: [/\b(eco ?collect|waste|recycl\w*)\b/], t: "EcoCollect is a smart waste management app: a three-tier ecosystem linking users, companies and government bodies to support recycling-quota fulfilment and eco-friendly certification, with route optimisation, real-time tracking and gamified rewards. Abhav built the backend data models and REST APIs in Spring, in a 7-member team.", b: [B("See projects", "#work")], n: ["Show his projects"] },
+      { k: [/\b(hosp\w*|hospital|smart india|sih)\b/], t: "Hosp-Ease is a smart hospital automation framework applicable to multiple hospital subsystems. It qualified at the college level for Smart India Hackathon 2024.", b: [B("See projects", "#work")], n: ["Show his projects"] },
+      { k: [/\b(scrap\w*|beautifulsoup|csv)\b/], t: "The Web Scraper is a Python system that automates page parsing and response validation, then extracts titles, headings and paragraphs into structured CSV output (Python, Requests, BeautifulSoup).", b: [B("See projects", "#work")], n: ["Show his projects"] },
+      { k: [/\b(mun|model united nations|chair\w*|committees?|delegates?|iit|nit|iiit|kiit|conferences?)\b/], t: "Abhav has chaired committees at 60+ MUN conferences since 2020, including IIT Bombay, IIT Madras, IIT Kharagpur, IIT Roorkee, NIT Rourkela, NIT Agartala, IIIT Guwahati and KIIT (including KIIT IS MUN 2026). He chaired a record 380 delegates in a single UN committee, and specialises in policy and crisis simulations such as the UN Human Rights Council and Security Council.", b: [B("See the entry", "#g-chair"), B("Open the map", "#gm")], n: ["Tell me about the International Matrix Foundation", "What are his numbers?"] },
+      { k: [/\b(matrix|imf|foundation|founder|founded|found)\b/], t: "Abhav founded the International Matrix Foundation (2024 to now), an international academic simulation enterprise in India and globally, with collaborations across the IIT ecosystem and European and Southeast Asian universities. He designed Executive Rules of Procedure (E-ROP) governance frameworks for policy and crisis simulations.", b: [B("See the entry", "#g-imf")], n: ["Where has he chaired?", "Tell me about the Harvard summit"] },
+      { k: [/\b(harvard|hpair|youth leadership)\b/], t: "He is a delegate at the Harvard Youth Leadership Summit (Dec 2026), run by the Harvard Project for Asian and International Relations (HPAIR) at Harvard College: workshops, keynote sessions, college panels and the Impact Challenge.", b: [B("See the entry", "#g-harvard")], n: ["Tell me about the Millennium Fellowship", "Show the map"] },
+      { k: [/\b(millennium|unai|campus network|fellow\w*|united nations academic)\b/], t: "He is a United Nations Academic Impact Millennium Fellow (Aug to Nov 2026), selected from 76,000+ applicants across 6,000+ universities as one of 5,500+ fellows, for impact in youth leadership and international diplomacy.", b: [B("See the entry", "#g-millennium")], n: ["What are his numbers?", "Tell me about the Harvard summit"] },
+      { k: [/\b(ioy|international organization of youth|new york)\b/], t: "Since July 2026 he has been Ambassador for India at the International Organization of Youth (IOY), New York, representing India among youth ambassadors from 135+ countries and contributing to policy recommendations, multilateral youth summits and advocacy campaigns.", b: [B("See the entry", "#g-ioy")], n: ["What about the UAE role?", "Show the map"] },
+      { k: [/\b(uae|emirates|international diplomats|dubai)\b/], t: "Since May 2026 he has been Ambassador for India at International Diplomats (United Arab Emirates), supporting international MUN conferences and youth diplomacy initiatives with ambassadors and delegates across several countries.", b: [B("See the entry", "#g-uae")], n: ["Tell me about the IOY role", "Show the map"] },
+      { k: [/\bambassador\w*\b/], t: "Abhav is Ambassador for India at the International Organization of Youth (IOY) in New York, and at International Diplomats in the United Arab Emirates.", b: [B("IOY", "#g-ioy"), B("UAE", "#g-uae")], n: ["Show the map", "Where has he chaired?"] },
+      { k: [/\b(secretary|rajadhani|kerala'?s first)\b/], t: "In 2025 he was Secretary-General of Rajadhani Model United Nations 2025 (International Edition), Kerala's first international MUN. He led governance, agenda curation and teams across operations, outreach, finance and academic content.", b: [B("See the entry", "#g-sg")], n: ["Where has he chaired?"] },
+      { k: [/\b(advis\w+)\b/], t: "He is Chief Advisor to multiple Model United Nations societies, advising on institutional governance, delegate training modules and conference structuring across academic institutions in India and internationally.", b: [B("See the entry", "#g-advisor")], n: ["Where has he chaired?"] },
+      { k: [/\b(experience|intern\w*|practicums?|simulation|tcs|siemens|mastercard|deloitte|jp ?morgan|ansys|training|workshops?|jobs?|work history)\b/], t: "Industry practicums: TCS (ESG job simulation), Siemens Mobility (KPIs and rail project dashboards), Mastercard (data-driven marketing plan), Deloitte Australia (real-time manufacturing dashboard) and JPMorgan Chase (probability of default and expected credit loss in Python). Internships and workshops: Ansys Maxwell electrical intern (IEEE PES, MBCET), short-term training programmes on the digital power grid and electric mobility, and a research paper writing workshop.", b: [B("See experience", "#path")], n: ["What are his skills?", "Tell me about his education"] },
+      { k: [/\b(education|stud(y|ied|ies|ying)|colleges?|universit(y|ies)|degree|b\.?tech|cgpa|grades?|marks|school|mbcet|baselios|cbse|diploma|informea)\b/], t: "He's studying B.Tech in Electrical and Computer Engineering at Mar Baselios College of Engineering and Technology (Autonomous), Thiruvananthapuram, 2023 to 2027, CGPA 7.74 (S6). He also holds UN InforMEA diplomas in International Environmental Law and Governance and in the International Legal Framework on Biological Diversity (2025). School: Class XII (CBSE) 84.40% and Class X (CBSE) 95.50%.", b: [B("See education", "#path")], n: ["What are his skills?", "Show his projects"] },
+      { k: [/\b(skills?|tools|tech stack|good at|python|java|power bi|excel|matlab|figma|canva|c\+\+)\b/], t: "Skills span ESG and sustainability (corporate ESG strategy, carbon-reduction analysis, UN SDGs, AI ethics and governance), analytics and tools (Python, Power BI, advanced Excel, Java, C, MATLAB, Figma, Canva), governance and policy (conference governance, rules of procedure design, public speaking) and domains like power electronics, IIoT and project management.", b: [B("See skills", "#skills")], n: ["Show his projects", "What languages does he speak?"] },
+      { k: [/\b(languages?|speak|malayalam|english|german|french|spanish|arabic)\b/], t: "English (fluent), Malayalam (native), plus German, French, Spanish and beginner Arabic.", b: [B("See skills", "#skills")], n: ["What are his skills?"] },
+      { k: [/\b(responsible ai|esg|focus|speciali[sz]\w*|sustainab\w*)\b/], t: "His focus is strategy and sustainability, especially Responsible AI & ESG. He writes about AI and ESG on Medium.", b: [U("Medium", "https://medium.com/@abhavnairofficial"), B("See skills", "#skills")], n: ["Show his projects", "What are his skills?"] },
+      { k: [/\b(contact|e-?mail|mail|reach|connect|hire|hiring|linkedin|github|medium|instagram|social\w*|get in touch|phone|message)\b/], t: "You can reach Abhav at abhavnairofficial@gmail.com. He's also on LinkedIn, GitHub, Medium (articles on AI and ESG) and Instagram.", b: [U("Email", MAIL), U("LinkedIn", "https://www.linkedin.com/in/abhavnair"), U("GitHub", "https://github.com/abhavnair"), U("Medium", "https://medium.com/@abhavnairofficial"), U("Instagram", "https://instagram.com/abhavnair")], n: ["Show his projects", "What does Abhav do?"] },
+      { k: [/\b(location|based in|which city|kerala|thiruvananthapuram|trivandrum)\b/, /\bwhere (does|is) (he|abhav) (live|based|from)\b/], t: "Abhav is based in Thiruvananthapuram, Kerala, India.", b: [B("Open the map", "#gm")], n: ["Show the map", "How can I contact him?"] },
+      { k: [/\b(how many|numbers?|stats?|impact\w*|students|applicants|record|380|10,?000|76,?000)\b/], t: "A few numbers: 60+ MUN conferences chaired, a record 380 delegates in a single UN committee, 10,000+ students impacted, and a Millennium Fellowship pool of 76,000+ applicants with under 7.2% accepted.", b: [B("See numbers", "#numbers")], n: ["Where has he chaired?", "Tell me about the Millennium Fellowship"] },
+      { k: [/\b(map|places?|countries|travel\w*|been to|global|world)\b/], t: "The map in Global work shows where Abhav has worked and connected: the UAE, New York, Harvard, and partner universities in Europe and Southeast Asia, with an India view for the institutions where he chaired. Click a place to jump to its entry.", b: [B("Open the map", "#gm")], n: ["Where has he chaired?", "Tell me about the IOY role"] },
+      { k: [/\b(cv|resume|r\u00e9sum\u00e9)\b/], t: "I don't have a CV to share here. The Experience and Skills sections cover the same ground, or you can email Abhav directly.", b: [B("See experience", "#path"), U("Email", MAIL)], n: ["What are his skills?"] },
+      { k: [/\b(thank\w*|thx|great|cool|nice|awesome)\b/], t: "You're welcome! Ask me anything else about Abhav.", n: DEFAULT },
+      { k: [/\b(bye|goodbye|see you)\b/], t: "Bye! Come back any time.", n: DEFAULT }
+    ];
+    const GREET = { t: "Hi, I'm Friday! I can tell you about Abhav's projects, experience, skills and how to reach him. What would you like to know?", n: DEFAULT };
+    const FALLBACK = { t: "I'm not sure about that. I only know what's on this site, so I can't answer general questions. Try one of these, or email Abhav directly.", b: [U("Email", MAIL)], n: DEFAULT };
+
+    const norm = (s) => " " + s.toLowerCase().replace(/[^a-z0-9+&.,' \u00e9]/g, " ").replace(/\s+/g, " ").trim() + " ";
+    const reply = (raw) => {
+      const q = norm(raw); let best = null, bs = 0;
+      KB.forEach((it) => { let s = 0; it.k.forEach((re) => { const m = q.match(re); if (m) s += m[0].trim().length + 2; }); if (s > bs) { bs = s; best = it; } });
+      return best || FALLBACK;
+    };
+    const down = () => { msgs.scrollTop = msgs.scrollHeight; };
+    const add = (cls, text) => { const d = document.createElement("div"); d.className = cls; if (text) d.textContent = text; msgs.appendChild(d); down(); return d; };
+    const setChips = (list) => {
+      chipsEl.innerHTML = "";
+      list.forEach((t) => { const c = document.createElement("button"); c.type = "button"; c.textContent = t; c.addEventListener("click", () => ask(t)); chipsEl.appendChild(c); });
+    };
+    const say = (a) => {
+      const d = add("fri-b", a.t);
+      if (a.b && a.b.length) {
+        const r = document.createElement("div"); r.className = "fri-act";
+        a.b.forEach((x) => {
+          const l = document.createElement("a"); l.textContent = x.t;
+          if (x.h) { l.href = x.h; l.addEventListener("click", (e) => { e.preventDefault(); if (matchMedia("(max-width:720px)").matches) toggle(false); goHash(x.h); }); }
+          else { l.href = x.u; if (!/^mailto:/.test(x.u)) { l.target = "_blank"; l.rel = "noopener"; } }
+          r.appendChild(l);
+        });
+        d.appendChild(r);
+      }
+      setChips(a.n || DEFAULT); down();
+    };
+    function ask(text) {
+      text = (text || "").trim().slice(0, 120);
+      if (!text || busy) return;
+      busy = true; add("fri-u", text); chipsEl.innerHTML = ""; setPose("think");
+      const ty = add("fri-b fri-ty"); ty.innerHTML = "<i></i><i></i><i></i>";
+      const a = reply(text);
+      setTimeout(() => { ty.remove(); setPose("talk", Math.min(2400, 600 + a.t.length * 12)); say(a); busy = false; }, rm ? 100 : 650);
+    }
+    function toggle(v) {
+      open = v === undefined ? !open : v;
+      panel.classList.toggle("open", open); panel.setAttribute("aria-hidden", !open); btn.setAttribute("aria-expanded", open);
+      nudge.classList.remove("on");
+      if (open) {
+        if (!greeted) { greeted = true; setPose("wave", 2200); say(GREET); }
+        if (!isTouch) setTimeout(() => inp.focus(), 250);
+      }
+    }
+    btn.addEventListener("click", () => toggle());
+    $(".fri-x").addEventListener("click", () => { toggle(false); btn.focus(); });
+    document.addEventListener("keydown", (e) => { if (e.key === "Escape" && open) { toggle(false); btn.focus(); } });
+    form.addEventListener("submit", (e) => { e.preventDefault(); const v = inp.value; inp.value = ""; ask(v); });
+
+    // Friday looks toward the cursor
+    if (!isTouch) addEventListener("pointermove", (e) => {
+      const r = btn.getBoundingClientRect(), dx = e.clientX - (r.left + r.width / 2), dy = e.clientY - (r.top + r.height / 2), d = Math.hypot(dx, dy) || 1, k = Math.min(1, d / 300) * 6;
+      face.style.transform = `translate(${((dx / d) * k).toFixed(1)}px,${((dy / d) * k).toFixed(1)}px)`;
+    });
+    // Say hello once the loader is gone
+    const hello = () => {
+      if (document.body.classList.contains("loading")) { setTimeout(hello, 400); return; }
+      setTimeout(() => { if (open || nudged) return; nudged = true; nudge.classList.add("on"); setPose("wave", 2400); setTimeout(() => nudge.classList.remove("on"), 7000); }, 2500);
+    };
+    hello();
   }
 
   size(); update();
