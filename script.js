@@ -1364,16 +1364,48 @@
     if (!voice || !synth) return done && done();
     synth.cancel();
     const clean = t.replace(/\p{Extended_Pictographic}/gu, ""), short = clean.length > 320 ? clean.slice(0, 320).replace(/[^.!?\n]*$/, "") || clean.slice(0, 320) : clean;
-    const u = new SpeechSynthesisUtterance(short);
-    u.lang = "en-US";
-    u.pitch = 1;
-    const usVoices = synth.getVoices().filter(v => /^en-US(?:-|$)/i.test(v.lang));
-    const preferredVoice = usVoices.find(v => /(samantha|ava|aria|jenny|michelle|zira|google us english female)/i.test(v.name))
-      || usVoices.find(v => /(female|natural)/i.test(v.name))
-      || usVoices[0];
-    if (preferredVoice) u.voice = preferredVoice;
-    u.onend = () => done && done();
-    beep(880, 1175); synth.speak(u);
+
+    // Use an explicitly identified US English feminine voice. Never fall back to
+    // the browser's default voice, which may be an Indian English voice.
+    const speakWithPreferredVoice = () => {
+      const preferredVoice = synth.getVoices().find(v =>
+        /^en-US(?:-|$)/i.test(v.lang) &&
+        /(samantha|ava|allison|susan|victoria|zoe|jenny|aria|michelle|zira)/i.test(v.name)
+      );
+      if (!preferredVoice) {
+        console.warn("Aura: no supported US English feminine voice is available. Enable/install one in your system voice settings.");
+        return done && done();
+      }
+      const u = new SpeechSynthesisUtterance(short);
+      u.voice = preferredVoice;
+      u.lang = preferredVoice.lang || "en-US";
+      u.pitch = 1;
+      u.onend = () => done && done();
+      u.onerror = () => done && done();
+      beep(880, 1175);
+      synth.speak(u);
+    };
+
+    if (synth.getVoices().length) {
+      speakWithPreferredVoice();
+    } else {
+      let settled = false;
+      let timeoutId;
+      const onVoicesChanged = () => {
+        if (settled || !synth.getVoices().length) return;
+        settled = true;
+        clearTimeout(timeoutId);
+        synth.removeEventListener?.("voiceschanged", onVoicesChanged);
+        speakWithPreferredVoice();
+      };
+      synth.addEventListener?.("voiceschanged", onVoicesChanged);
+      timeoutId = setTimeout(() => {
+        if (settled) return;
+        settled = true;
+        synth.removeEventListener?.("voiceschanged", onVoicesChanged);
+        speakWithPreferredVoice();
+      }, 1500);
+    }
   };
   const listen = () => {
     if (!SR) return post("Your browser doesn't support voice input. Try Chrome, Edge or Safari.");
