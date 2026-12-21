@@ -677,53 +677,61 @@
   }
 
 
-  // ===== 3D fly-through mode: sections recede into a tunnel as you scroll (optional, off by default) =====
+  // ===== 3D fly-through mode: the whole page becomes a tilted floor you fly along as you scroll (optional, off by default) =====
   let set3d = () => {};
   const d3b = $("#d3");
   if (d3b && !rm) {
-    const main = $("main"), secs = [...main.children], root = document.documentElement;
+    const main = $("main"), root = document.documentElement, names = $$("main > section[data-name]");
     const grid = document.createElement("div"); grid.id = "d3grid"; grid.setAttribute("aria-hidden", "true"); document.body.appendChild(grid);
+    const fog = document.createElement("div"); fog.id = "d3fog"; fog.setAttribute("aria-hidden", "true"); document.body.appendChild(fog);
+    const hud = document.createElement("nav"); hud.id = "d3nav"; hud.setAttribute("aria-label", "3D section list");
+    hud.innerHTML = names.map((s) => '<a href="#' + s.id + '"><i></i>' + s.dataset.name + "</a>").join("");
+    document.body.appendChild(hud);
+    const ruler = document.createElement("div"); ruler.id = "d3ruler"; ruler.setAttribute("aria-hidden", "true"); document.body.appendChild(ruler);
     const hint = document.createElement("div"); hint.id = "d3hint"; hint.setAttribute("role", "status"); document.body.appendChild(hint);
-    let on = false, rafId = 0, geo = [], mainTop = 0, hintT = 0;
+    const links = [...hud.children];
+    links.forEach((a) => a.addEventListener("click", (e) => { e.preventDefault(); goHash(a.getAttribute("href")); }));
+    let on = false, rafId = 0, mainTop = 0, hintT = 0, lastY = 0, vel = 0, sway = 0, prevDark = false, forcedDark = false, tops = [];
     const flat = (el) => { let t = 0; for (let n = el; n; n = n.offsetParent) t += n.offsetTop; return t; };
-    const measure = () => { mainTop = flat(main); geo = secs.map((s) => ({ el: s, top: flat(s), h: s.offsetHeight })); };
-    let lastY = scrollY, vel = 0, sway = 0;
+    const measure = () => { mainTop = flat(main); tops = names.map((s) => flat(s)); };
     const paint = () => {
-      const y = scrollY;
-      vel += ((y - lastY) - vel) * 0.12; lastY = y; sway += ((Math.sin(y / 1100) * (innerWidth <= 720 ? 1 : 2.2)) - sway) * 0.08;
-      main.style.transformOrigin = "50% " + (y + innerHeight / 2 - mainTop).toFixed(0) + "px";
-      main.style.transform = "rotateX(" + Math.max(-4, Math.min(4, vel * 0.12)).toFixed(2) + "deg) rotateY(" + sway.toFixed(2) + "deg)";
-      const vc = y + innerHeight / 2, ph = innerWidth <= 720, vhh = innerHeight;
-      main.style.perspectiveOrigin = "50% " + (vc - mainTop).toFixed(0) + "px";
-      grid.style.backgroundPositionY = ((y * 0.5) % 60).toFixed(1) + "px";
-      geo.forEach((g, i) => {
-        let dd = 0, o = "50% 50%";
-        if (vc < g.top) { dd = (g.top - vc) / vhh; o = "50% 0"; } else if (vc > g.top + g.h) { dd = (g.top + g.h - vc) / vhh; o = "50% 100%"; }
-        const a = Math.min(1.5, Math.abs(dd) * 1.4), s = Math.sign(dd), side = i % 2 ? 1 : -1, c = Math.min(1, a);
-        const rx = s * c * (ph ? 18 : 36), z = -a * (ph ? 300 : 640), x = ph ? 0 : side * c * innerWidth * 0.07, ry = ph ? 0 : -side * c * 9;
-        g.el.style.transformOrigin = o;
-        g.el.style.transform = a < 0.002 ? "" : "translate3d(" + x.toFixed(1) + "px,0," + z.toFixed(1) + "px) rotateX(" + rx.toFixed(2) + "deg) rotateY(" + ry.toFixed(2) + "deg)";
-        g.el.style.opacity = a < 0.002 ? "" : String(Math.max(0.15, 1 - Math.min(0.85, a * 0.9)).toFixed(3));
-      });
+      const y = scrollY, ph = innerWidth <= 720, anchor = innerHeight * 0.5;
+      vel += ((y - lastY) - vel) * 0.12; lastY = y; sway += (Math.sin(y / 1400) * (ph ? 1.2 : 3) - sway) * 0.06;
+      const tilt = (ph ? 42 : 55) + Math.max(-6, Math.min(6, vel * 0.1));
+      main.style.transformOrigin = "50% " + (y + anchor - mainTop).toFixed(0) + "px";
+      main.style.transform = "perspective(" + (ph ? 900 : 1100) + "px) rotateX(" + tilt.toFixed(2) + "deg) rotateZ(" + (sway * 0.5).toFixed(2) + "deg)";
+      grid.style.backgroundPosition = (sway * 6).toFixed(1) + "px " + ((y * 0.4) % 80).toFixed(1) + "px";
+      let cur = 0; tops.forEach((t, i) => { if (y + anchor >= t - 40) cur = i; });
+      links.forEach((a, i) => a.classList.toggle("on", i === cur));
+      ruler.textContent = "DEPTH " + String(Math.round(y)).padStart(5, "0");
     };
     const loop = () => { paint(); rafId = requestAnimationFrame(loop); };
     set3d = (v) => {
       if (v === on) return; on = v;
+      const ratio = scrollY / Math.max(1, root.scrollHeight - innerHeight);
       d3b.setAttribute("aria-pressed", on); d3b.title = "3D mode (" + (on ? "on" : "off") + ")";
-      root.classList.toggle("d3", on);
       clearTimeout(hintT);
       if (on) {
-        measure(); main.style.perspective = (innerWidth <= 720 ? 900 : 1200) + "px"; secs.forEach((s) => { s.style.willChange = "transform, opacity"; });
-        cancelAnimationFrame(rafId); rafId = requestAnimationFrame(loop);
-        hint.textContent = "3D mode on. Scroll to fly through the page."; hint.classList.add("on"); hintT = setTimeout(() => hint.classList.remove("on"), 3200);
+        prevDark = dark; forcedDark = !dark;
+        if (forcedDark) { dark = true; root.dataset.th = "dark"; paintTheme(); }
+        root.classList.add("d3");
+        $$(".rv").forEach((e) => e.classList.add("on")); $$(".chips").forEach((el) => [...el.children].forEach((c) => c.classList.replace("pre", "pop")));
       } else {
         cancelAnimationFrame(rafId); hint.classList.remove("on");
-        main.style.perspective = ""; main.style.perspectiveOrigin = ""; main.style.transform = ""; main.style.transformOrigin = "";
-        secs.forEach((s) => { s.style.transform = ""; s.style.opacity = ""; s.style.transformOrigin = ""; s.style.willChange = ""; });
+        root.classList.remove("d3"); main.style.transform = ""; main.style.transformOrigin = "";
+        if (forcedDark) { dark = false; delete root.dataset.th; paintTheme(); forcedDark = false; }
       }
+      dispatchEvent(new Event("resize"));
+      requestAnimationFrame(() => {
+        jump(Math.round(ratio * Math.max(1, root.scrollHeight - innerHeight)));
+        if (on) {
+          measure(); lastY = scrollY; vel = 0; cancelAnimationFrame(rafId); rafId = requestAnimationFrame(loop);
+          hint.textContent = "3D mode on. Scroll to fly along the page."; hint.classList.add("on"); hintT = setTimeout(() => hint.classList.remove("on"), 3400);
+        }
+      });
     };
     d3b.addEventListener("click", () => set3d(!on));
-    const re = () => { if (on) { secs.forEach((s) => { s.style.transform = ""; }); measure(); } };
+    const re = () => { if (on) measure(); };
     addEventListener("resize", re); addEventListener("load", re);
     if (window.ResizeObserver) new ResizeObserver(re).observe(main);
   } else if (d3b) d3b.style.display = "none";
