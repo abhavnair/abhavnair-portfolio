@@ -1,6 +1,6 @@
 # Abhav Rajit Nair
 
-Strategy and sustainability consultant · Founder, International Matrix Foundation · UN Millennium Fellow · Electrical and Computer Engineering student.
+Strategy and sustainability consultant · Founder, International Matrix Foundation · UN Millennium Fellow · Electrical and Computer Engineering undergraduate.
 
 [**Live site →**](https://abhavnair.github.io/abhavnair-portfolio/)
 
@@ -30,6 +30,7 @@ Strategy and sustainability consultant · Founder, International Matrix Foundati
 - **Global work:** self-drawing timeline and an interactive map with World and India views. Click a place (Harvard, New York, UAE, IIT Bombay and more) to jump to the matching entry on the page
 - **Skills:** chips pop in and drift
 - **Footer:** socials, an inverted logo that glides into the centre and glows with the cursor, licence line
+- **Friday:** a floating robot assistant that answers questions about the site from built-in content (no server, nothing stored)
 - **Extras:** light/dark theme (remembered), optional ambient sound (off by default), mobile menu, reduced-motion support
 
 </details>
@@ -86,7 +87,9 @@ Then visit http://localhost:8000.
 ├── style.css    styles
 ├── script.js    interactions
 ├── logo.png     header, loader, ID card, footer
-├── photo.jpg    About section and ID card
+├── preview.jpg  link preview image (1200x630)
+├── photo.png    About section (transparent cut-out)
+├── id-photo.jpg ID card photo
 ├── video/       hero.mp4 (wide), hero-mobile.mp4 (vertical 9:16), optional poster.jpg
 ├── logos/       logo1.png to logo10.png
 └── photos/      projects-, global-, experience-, skills- (1 to 3 .jpg)
@@ -117,4 +120,4 @@ Made with Coke Zero.
 
 ## License
 
-© 2026 Abhav Rajit Nair. All rights reserved. No part of this site may be copied or reproduced without written permission.
+© 2027 Abhav Rajit Nair. All rights reserved. No part of this site may be copied or reproduced without written permission.
