@@ -675,7 +675,7 @@
   }
 
 
-  // ===== Friday: the site assistant. Answers come only from what is on this site =====
+  // ===== Aura: the site assistant. Answers come only from what is on this site =====
   const fri = $("#fri");
   if (fri) {
     const btn = $("#fribtn"), panel = $("#fripanel"), msgs = $("#frimsgs"), chipsEl = $("#frichips"), form = $("#friform"), inp = $("#friin"), nudge = $("#frinudge"), face = $("#frface"), armR = $("#friarm"), armIn = $("#friarmin");
@@ -699,9 +699,9 @@
     const MAIL = "mailto:abhavnairofficial@gmail.com";
     const DEFAULT = ["What does Abhav do?", "Show his projects", "Where has he chaired?", "How can I contact him?"];
     const KB = [
-      { k: [/\b(hi|hello|hey|hii|namaste|good (morning|afternoon|evening))\b/], t: "Hi! I'm Friday, Abhav's personal AI assistant. Ask me about his projects, experience, skills or how to reach him.", n: DEFAULT },
+      { k: [/\b(hi|hello|hey|hii|namaste|good (morning|afternoon|evening))\b/], t: "Hi! I'm Aura, Abhav's personal AI assistant. Ask me about his projects, experience, skills or how to reach him.", n: DEFAULT },
       { k: [/\b(who (is|are) (abhav|he)|about abhav|about him|introduce|what does (abhav|he) do|what do(es)? abhav do|summary|overview|background)\b/], t: "Abhav Rajit Nair is a strategy and sustainability consultant with a focus on Responsible AI & ESG. He's a final-year Electrical and Computer Engineering student, a United Nations Millennium Fellow and the founder of the International Matrix Foundation.", b: [B("About", "#story"), B("Experience", "#path")], n: ["Show his projects", "Where has he chaired?", "What are his skills?"] },
-      { k: [/\b(who are you|your name|what are you|are you (an? )?(ai|bot|robot)|friday)\b/], t: "I'm Friday, Abhav's personal AI assistant. I live inside this page and only know what's on this site, so I can answer about Abhav's work, but not general topics.", n: DEFAULT },
+      { k: [/\b(who are you|your name|what are you|are you (an? )?(ai|bot|robot)|aura)\b/], t: "I'm Aura, Abhav's personal AI assistant. I live inside this page. I know Abhav's work best, and I can handle some general questions too, though I'm not a full AI model so my general knowledge is limited.", n: DEFAULT },
       { k: [/\bprojects?\b/, /\b(built|build|made)\b/], t: "Abhav's projects: Flux Dock (a subsurface wireless charging dock for autonomous vehicles, his final-year project), Wireless Power Transfer using Magnetic Resonance Induction, Nanorobotics in Advancing Biomedicine, EcoCollect (a smart waste management app), Hosp-Ease (a smart hospital automation system) and The Web Scraper. Ask me about any of them.", b: [B("See projects", "#work")], n: ["Tell me about Flux Dock", "What is EcoCollect?", "What are his skills?"] },
       { k: [/\b(flux|dock|subsurface|servo)\b/], t: "Flux Dock is his final-year project (team of 4): a proof-of-concept charging dock where a transmitter coil sits below the surface and is lifted by a servo mechanism when an IR sensor detects a vehicle. An ESP32 generates a 150 kHz switching waveform to drive a MOSFET half-bridge, and the receiver firmware is validated with 193 passing unit tests.", b: [B("See projects", "#work")], n: ["Show his projects", "What are his skills?"] },
       { k: [/\b(wireless power|magnetic resonance|induction|wpt)\b/], t: "His third-year mini project was a resonant inductive coupling-based EV charging system, with AC-DC conversion, boost converters and an H-bridge inverter (ESP32 + TLP250). He evaluated efficiency and resonance tuning.", b: [B("See projects", "#work")], n: ["Tell me about Flux Dock", "Show his projects"] },
@@ -731,12 +731,49 @@
       { k: [/\b(thank\w*|thx|great|cool|nice|awesome)\b/], t: "You're welcome! Ask me anything else about Abhav.", n: DEFAULT },
       { k: [/\b(bye|goodbye|see you)\b/], t: "Bye! Come back any time.", n: DEFAULT }
     ];
-    const GREET = { t: "Hi, I'm Friday, Abhav's personal AI assistant! I can tell you about his projects, experience, skills and how to reach him. What would you like to know?", n: DEFAULT };
-    const FALLBACK = { t: "I'm not sure about that. I only know what's on this site, so I can't answer general questions. Try one of these, or email Abhav directly.", b: [U("Email", MAIL)], n: DEFAULT };
+
+    // General knowledge she can answer (fixed answers, plus date/time, simple maths, and things a visitor teaches her in this browser)
+    const G = (re, t) => ({ k: [re], t, n: DEFAULT });
+    KB.push(
+      G(/\b(how are you|how r u|how's it going|whats up|what's up)\b/, "Doing great, thanks for asking! Ready to tell you about Abhav's work. What would you like to know?"),
+      G(/\b(what can you do|help me|what do you know|your abilities)\b/, "I can tell you about Abhav's projects, experience, skills and global work, jump you to a section, and answer some general questions too, like the date, simple maths, definitions of ESG or Responsible AI, and a few fun things."),
+      G(/\b(joke|funny|make me laugh)\b/, "Why did the engineer bring a ladder to the circuit lab? To reach the high voltage. (Abhav's wireless charging dock avoids the ladder altogether.)"),
+      G(/\b(what is|what's|define|explain|meaning of)\b.*\b(esg)\b|\besg\b/, "ESG stands for Environmental, Social and Governance. It is a framework used to judge how responsibly an organisation operates beyond its finances: its climate impact, how it treats people, and how well it is run."),
+      G(/\b(responsible ai|ethical ai|ai ethics)\b/, "Responsible AI means designing and using AI so it is fair, transparent, accountable, safe and respectful of privacy. It is a core focus of Abhav's work."),
+      G(/\b(what is|what's|define|explain)\b.*\b(sustainability|sustainable)\b|\bsustainability\b/, "Sustainability means meeting today's needs without compromising the ability of future generations to meet theirs, balancing environmental, social and economic outcomes."),
+      G(/\b(what is|what's|define|explain)\b.*\b(artificial intelligence|ai|machine learning)\b/, "Artificial intelligence is software that performs tasks normally needing human intelligence, such as understanding language, recognising patterns and making predictions. Machine learning is the part of AI where systems learn from data instead of fixed rules."),
+      G(/\b(climate change|global warming)\b/, "Climate change is the long-term shift in global temperatures and weather patterns, driven mainly by greenhouse gases from burning fossil fuels. Cutting emissions and adapting infrastructure are the two main responses."),
+      G(/\b(what is|what's|define|explain)\b.*\b(mun|model united nations)\b/, "Model United Nations (MUN) is a simulation where students act as delegates of countries in UN committees, debating and drafting resolutions. Abhav has chaired committees at 60+ conferences."),
+      G(/\bcapital of india\b/, "The capital of India is New Delhi."),
+      G(/\bcapital of kerala\b|\bcapital of the state of kerala\b/, "The capital of Kerala is Thiruvananthapuram, which is also where Abhav is based."),
+      G(/\bcapital of (france)\b/, "The capital of France is Paris."),
+      G(/\bcapital of (japan)\b/, "The capital of Japan is Tokyo."),
+      G(/\bcapital of (usa|united states|america)\b/, "The capital of the United States is Washington, D.C."),
+      G(/\bcapital of (uk|united kingdom|britain|england)\b/, "The capital of the United Kingdom is London."),
+      G(/\b(motivate|motivation|inspire me|inspiration|advice)\b/, "Start small, stay consistent, and let the work compound. Progress you can repeat beats a burst you can't sustain."),
+      G(/\b(meaning of life)\b/, "42, according to a famous novel. My own take: build things that leave people and the planet a little better off.")
+    );
+    const MATHRE = /^[\d\s+\-*/().x\u00d7\u00f7^%]+$/;
+    const dateAns = (q) => {
+      const n = new Date();
+      if (/\btime\b/.test(q)) return "It's " + n.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" }) + " on your device.";
+      if (/\b(date|today|day is it|what day)\b/.test(q)) return "Today is " + n.toLocaleDateString([], { weekday: "long", day: "numeric", month: "long", year: "numeric" }) + ".";
+      return null;
+    };
+    let learned = []; try { learned = JSON.parse(localStorage.getItem("aura-learned") || "[]"); } catch (e) {}
+    const saveLearned = () => { try { localStorage.setItem("aura-learned", JSON.stringify(learned.slice(-30))); } catch (e) {} };
+    const GREET = { t: "Hi, I'm Aura, Abhav's personal AI assistant! I can tell you about his projects, experience, skills and how to reach him. What would you like to know?", n: DEFAULT };
+    const FALLBACK = { t: "I don't know that one yet. You can teach me on this device by typing: teach: your question = the answer. Or try one of these, or email Abhav directly.", b: [U("Email", MAIL)], n: DEFAULT };
 
     const norm = (s) => " " + s.toLowerCase().replace(/[^a-z0-9+&.,' \u00e9]/g, " ").replace(/\s+/g, " ").trim() + " ";
     const reply = (raw) => {
       const q = norm(raw); let best = null, bs = 0;
+      const tm = raw.trim().match(/^teach( me)?:?\s*(.+?)\s*(=|->|=>)\s*(.+)$/i);
+      if (tm) { const key = norm(tm[2]); learned = learned.filter((x) => x.q !== key); learned.push({ q: key, a: tm[4].trim().slice(0, 300) }); saveLearned(); return { t: "Got it, I'll remember that on this device. Ask me \"" + tm[2].trim() + "\" any time.", n: DEFAULT }; }
+      const ln = learned.find((x) => x.q === q); if (ln) return { t: ln.a, n: DEFAULT };
+      const mt = raw.toLowerCase().replace(/^(what is|what's|whats|calculate|calc|solve)\s*/, "").replace(/[?=]+$/, "").trim();
+      if (mt && MATHRE.test(mt) && /\d/.test(mt) && /[+\-*/x\u00d7\u00f7^%]/.test(mt)) { try { const v = Function('"use strict";return (' + mt.replace(/[x\u00d7]/g, "*").replace(/\u00f7/g, "/").replace(/\^/g, "**") + ")")(); if (isFinite(v)) return { t: mt + " = " + (Math.round(v * 1e6) / 1e6), n: DEFAULT }; } catch (e) {} }
+      const da = dateAns(q); if (da) return { t: da, n: DEFAULT };
       KB.forEach((it) => { let s = 0; it.k.forEach((re) => { const m = q.match(re); if (m) s += m[0].trim().length + 2; }); if (s > bs) { bs = s; best = it; } });
       return best || FALLBACK;
     };
@@ -777,7 +814,7 @@
         if (!isTouch) setTimeout(() => inp.focus(), 250);
       }
     }
-    // Flying: every 10 seconds Friday takes a short trip to a random spot, waves, and flies home
+    // Flying: every 10 seconds Aura takes a short trip to a random spot, waves, and flies home
     const wait = (ms) => new Promise((r) => setTimeout(r, ms));
     const svgEl = btn.querySelector("svg");
     let curX = 0, curY = 0, flightId = 0, tripId = 0, tripOn = false, hold = false;
@@ -821,7 +858,7 @@
     document.addEventListener("keydown", (e) => { if (e.key === "Escape" && open) { toggle(false); btn.focus(); } });
     form.addEventListener("submit", (e) => { e.preventDefault(); const v = inp.value; inp.value = ""; ask(v); });
 
-    // Friday looks toward the cursor
+    // Aura looks toward the cursor
     if (!isTouch) addEventListener("pointermove", (e) => {
       const r = btn.getBoundingClientRect(), dx = e.clientX - (r.left + r.width / 2), dy = e.clientY - (r.top + r.height / 2), d = Math.hypot(dx, dy) || 1, k = Math.min(1, d / 300) * 6;
       face.style.transform = `translate(${((dx / d) * k).toFixed(1)}px,${((dy / d) * k).toFixed(1)}px)`;
