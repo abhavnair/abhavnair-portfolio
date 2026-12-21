@@ -661,3 +661,15 @@ html[data-th=dark] .au-card,html[data-th=dark] .au-chips button{background:#1415
 html[data-th=dark] .au-poster{border-color:rgba(255,255,255,.14)}
 @media(max-width:720px){.au-poster{grid-template-columns:1fr;text-align:left}.au-art{min-height:13rem}.au-art svg{width:min(70%,15rem)}}
 .fri-b{white-space:pre-line}
+
+/* v32: 3D fly-through mode */
+#d3{font:700 .72rem var(--b);letter-spacing:.04em}
+#d3[aria-pressed=true]{background:var(--ac);color:#fff;border-color:var(--ac)}
+html.d3 main{transform-style:flat}
+#d3grid{position:fixed;left:-20%;right:-20%;bottom:0;height:60vh;z-index:1;pointer-events:none;opacity:0;transition:opacity .6s;background-image:linear-gradient(rgba(31,111,197,.4) 1px,transparent 1px),linear-gradient(90deg,rgba(31,111,197,.4) 1px,transparent 1px);background-size:60px 60px;transform:perspective(520px) rotateX(64deg);transform-origin:50% 100%;-webkit-mask-image:linear-gradient(to top,#000 5%,transparent 85%);mask-image:linear-gradient(to top,#000 5%,transparent 85%)}
+html.d3 #d3grid{opacity:1}
+html[data-th=dark] #d3grid{background-image:linear-gradient(rgba(110,168,255,.3) 1px,transparent 1px),linear-gradient(90deg,rgba(110,168,255,.3) 1px,transparent 1px)}
+#d3hint{position:fixed;left:50%;bottom:1.4rem;z-index:60;transform:translate(-50%,20px);padding:.6rem 1.1rem;border-radius:999px;background:#101114;color:#fff;font:500 .9rem var(--b);opacity:0;pointer-events:none;transition:opacity .4s,transform .4s;white-space:nowrap}
+#d3hint.on{opacity:1;transform:translate(-50%,0)}
+@media(max-width:720px){#d3hint{white-space:normal;width:max-content;max-width:80vw;text-align:center}}
+@media(prefers-reduced-motion:reduce){#d3{display:none}}
