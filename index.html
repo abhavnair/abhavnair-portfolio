@@ -183,6 +183,37 @@
     <p>Made with Coke Zero &#129380;</p>
   </div>
 </footer>
+<div id="fri">
+  <div class="fri-nudge" id="frinudge" role="status">Hi, I'm Friday. Ask me about Abhav!</div>
+  <section class="fri-panel" id="fripanel" role="dialog" aria-label="Chat with Friday" aria-hidden="true">
+    <div class="fri-hd"><i></i><span>Friday &middot; ask me about Abhav</span><button type="button" class="fri-x" aria-label="Close chat">&times;</button></div>
+    <div class="fri-msgs" id="frimsgs" data-lenis-prevent aria-live="polite"></div>
+    <div class="fri-chips" id="frichips"></div>
+    <form class="fri-form" id="friform" autocomplete="off"><input id="friin" type="text" maxlength="120" placeholder="Ask something..." aria-label="Your question"><button type="submit" aria-label="Send">&rarr;</button></form>
+  </section>
+  <button type="button" class="fri-btn" id="fribtn" aria-label="Open chat with Friday" aria-expanded="false">
+    <svg viewBox="0 0 200 250" aria-hidden="true"><defs>
+      <linearGradient id="frbd" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#3a3b42"/><stop offset=".4" stop-color="#0d0d10"/><stop offset=".7" stop-color="#050506"/><stop offset="1" stop-color="#2a2b31"/></linearGradient>
+      <linearGradient id="frsc" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0a1226"/><stop offset="1" stop-color="#03050a"/></linearGradient>
+      <radialGradient id="frgl" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#6ea8ff" stop-opacity=".9"/><stop offset="1" stop-color="#6ea8ff" stop-opacity="0"/></radialGradient></defs>
+      <ellipse class="fri-glow" cx="100" cy="236" rx="38" ry="7" fill="url(#frgl)"/>
+      <g class="fri-float">
+        <g class="fri-ant"><line x1="100" y1="38" x2="100" y2="16" stroke="#3a3b42" stroke-width="5" stroke-linecap="round"/><path d="M91 14 L100 3 L109 14" fill="none" stroke="#8fc0ff" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/><circle cx="100" cy="6" r="9" fill="url(#frgl)"/></g>
+        <g><g transform="rotate(10 60 158)"><rect x="46" y="156" width="15" height="46" rx="7.5" fill="url(#frbd)" stroke="rgba(255,255,255,.18)"/></g></g>
+        <g id="friarm"><g id="friarmin" transform="rotate(-10 140 158)"><rect x="139" y="156" width="15" height="46" rx="7.5" fill="url(#frbd)" stroke="rgba(255,255,255,.18)"/></g></g>
+        <rect x="62" y="136" width="76" height="76" rx="30" fill="url(#frbd)" stroke="rgba(255,255,255,.2)"/>
+        <path d="M70 150 q10 -8 22 -8" stroke="rgba(255,255,255,.25)" stroke-width="3" fill="none" stroke-linecap="round"/>
+        <circle cx="100" cy="176" r="15" fill="#050913" stroke="rgba(125,183,255,.5)"/>
+        <path d="M92 182 L100 168 L108 182" fill="none" stroke="#8fc0ff" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+        <circle cx="36" cy="86" r="9" fill="#14151a" stroke="#6ea8ff" stroke-width="2.5"/><circle cx="164" cy="86" r="9" fill="#14151a" stroke="#6ea8ff" stroke-width="2.5"/>
+        <rect x="40" y="38" width="120" height="98" rx="38" fill="url(#frbd)" stroke="rgba(255,255,255,.22)"/>
+        <path d="M56 50 q18 -10 40 -9" stroke="rgba(255,255,255,.3)" stroke-width="4" fill="none" stroke-linecap="round"/>
+        <rect x="53" y="54" width="94" height="66" rx="28" fill="url(#frsc)" stroke="rgba(110,168,255,.35)"/>
+        <g id="frface"></g>
+      </g>
+    </svg>
+  </button>
+</div>
 <div id="wipe" aria-hidden="true"></div>
 <div class="tools"><button id="snd" aria-pressed="false" aria-label="Toggle sound" title="Sound (off)">&#9834;</button><button id="thm" aria-label="Toggle dark mode" title="Theme">&#9790;</button></div>
 <script src="https://cdn.jsdelivr.net/npm/lenis@1.1.18/dist/lenis.min.js"></script>
