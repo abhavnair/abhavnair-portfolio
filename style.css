@@ -557,3 +557,58 @@ html[data-th=dark] .gm-tabs{background:rgba(255,255,255,.08)}
 /* v27: ID photo always fills its panel edge to edge (no white gaps) */
 .idc .idp{background:#0b0b0d}
 .idc .idp img{object-fit:cover!important;object-position:50% 30%!important;width:100%;height:100%}
+
+/* v28: Friday, the site assistant */
+#fri{position:fixed;left:.75rem;bottom:.75rem;z-index:56;transition:opacity .5s}
+body.loading #fri,body.menu #fri{opacity:0;pointer-events:none}
+.fri-btn{display:block;width:76px;border:0;background:none;padding:0;cursor:pointer;filter:drop-shadow(0 10px 14px rgba(0,0,0,.25));-webkit-tap-highlight-color:transparent;transition:transform .25s}
+.fri-btn:hover{transform:scale(1.06)}
+.fri-btn svg{display:block;width:100%;height:auto;overflow:visible}
+.fri-btn:focus-visible{outline:2px solid var(--ac);outline-offset:4px;border-radius:18px}
+.fri-float{animation:frfl 3.2s ease-in-out infinite}
+@keyframes frfl{50%{transform:translateY(-7px)}}
+.fri-eye{transform-box:fill-box;transform-origin:center;animation:frbl 4.6s infinite}
+@keyframes frbl{0%,93%,100%{transform:scaleY(1)}96%{transform:scaleY(.1)}}
+.fri-glow{animation:frgl 2.4s ease-in-out infinite}
+@keyframes frgl{50%{opacity:.45}}
+.fri-ant{transform-box:fill-box;transform-origin:50% 100%;animation:fran 3s ease-in-out infinite}
+@keyframes fran{50%{transform:rotate(7deg)}}
+.fri-wave{transform-origin:140px 158px;animation:frwv 1s ease-in-out infinite alternate}
+@keyframes frwv{from{transform:rotate(-100deg)}to{transform:rotate(-132deg)}}
+.fri-talk{transform-box:fill-box;transform-origin:center;animation:frtk .42s ease-in-out infinite alternate}
+@keyframes frtk{from{transform:scaleY(.35)}to{transform:scaleY(1.1)}}
+.fri-dot{animation:frdt 1.2s infinite}
+.fri-dot:nth-child(2){animation-delay:.2s}.fri-dot:nth-child(3){animation-delay:.4s}
+@keyframes frdt{0%,60%,100%{opacity:.25}30%{opacity:1}}
+.fri-nudge{position:absolute;left:66px;bottom:64px;white-space:nowrap;padding:.55rem .85rem;border-radius:14px 14px 14px 4px;background:#0f1013;color:#fff;font-size:.88rem;font-weight:500;box-shadow:0 12px 30px rgba(0,0,0,.28);opacity:0;transform:translateY(8px) scale(.95);transform-origin:0 100%;pointer-events:none;transition:opacity .3s,transform .3s}
+.fri-nudge.on{opacity:1;transform:none}
+.fri-panel{position:absolute;left:0;bottom:calc(100% + 8px);width:min(23rem,calc(100vw - 1.5rem));max-height:min(34rem,calc(100svh - 7rem));display:flex;flex-direction:column;background:#fff;color:var(--ink);border:1px solid var(--ln);border-radius:20px;box-shadow:0 18px 56px rgba(0,0,0,.22);overflow:hidden;opacity:0;visibility:hidden;transform:translateY(12px) scale(.96);transform-origin:0 100%;transition:opacity .25s,transform .3s cubic-bezier(.2,.8,.2,1),visibility 0s .3s}
+.fri-panel.open{opacity:1;visibility:visible;transform:none;transition:opacity .25s,transform .3s cubic-bezier(.2,.8,.2,1),visibility 0s}
+.fri-hd{display:flex;align-items:center;gap:.5rem;padding:.8rem 1rem;font:700 .95rem var(--b);border-bottom:1px solid var(--ln)}
+.fri-hd i{width:8px;height:8px;border-radius:50%;background:#2ecc71;box-shadow:0 0 0 4px rgba(46,204,113,.18)}
+.fri-hd span{flex:1}
+.fri-x{border:0;background:none;color:var(--mut);font-size:1.5rem;line-height:1;cursor:pointer;padding:0 .2rem}
+.fri-x:hover{color:var(--ink)}
+.fri-msgs{flex:1;min-height:9rem;overflow-y:auto;padding:1rem;display:flex;flex-direction:column;gap:.6rem;overscroll-behavior:contain}
+.fri-b,.fri-u{max-width:92%;padding:.6rem .8rem;font-size:.92rem;line-height:1.45;overflow-wrap:anywhere}
+.fri-b{align-self:flex-start;background:#f1f4fa;border-radius:16px 16px 16px 4px}
+.fri-u{align-self:flex-end;background:var(--ac);color:#fff;border-radius:16px 16px 4px 16px}
+.fri-act{display:flex;flex-wrap:wrap;gap:.4rem;margin-top:.55rem}
+.fri-act a{border:1px solid var(--ac);color:var(--ac);border-radius:99px;padding:.2rem .7rem;font-size:.82rem;font-weight:600;transition:background .2s,color .2s}
+.fri-act a:hover{background:var(--ac);color:#fff}
+.fri-ty{display:flex;gap:4px;padding:.8rem .9rem}
+.fri-ty i{width:7px;height:7px;border-radius:50%;background:#8a93a6;animation:frdt 1.2s infinite}
+.fri-ty i:nth-child(2){animation-delay:.2s}.fri-ty i:nth-child(3){animation-delay:.4s}
+.fri-chips{display:flex;flex-wrap:wrap;gap:.4rem;padding:0 1rem .7rem}
+.fri-chips:empty{display:none}
+.fri-chips button{border:1px solid var(--ln);background:none;color:var(--ink);border-radius:99px;padding:.3rem .75rem;font:500 .8rem var(--b);cursor:pointer;transition:background .2s,color .2s,border-color .2s}
+.fri-chips button:hover{background:var(--ac);border-color:var(--ac);color:#fff}
+.fri-form{display:flex;gap:.5rem;padding:.7rem 1rem 1rem;border-top:1px solid var(--ln)}
+.fri-form input{flex:1;min-width:0;border:1px solid var(--ln);background:transparent;color:var(--ink);border-radius:99px;padding:.55rem .9rem;font:400 16px var(--b)}
+.fri-form input:focus{outline:2px solid var(--ac);outline-offset:1px}
+.fri-form button{flex:none;width:2.4rem;height:2.4rem;border:0;border-radius:50%;background:var(--ac);color:#fff;font-size:1.1rem;cursor:pointer}
+html[data-th=dark] .fri-panel{background:#141519;border-color:#2a2c32}
+html[data-th=dark] .fri-b{background:#1c1d22}
+html[data-th=dark] .fri-nudge{background:#f2f3f5;color:#0b0b0d}
+@media(max-width:720px){.fri-btn{width:64px}.fri-nudge{left:56px;bottom:54px}}
+@media(prefers-reduced-motion:reduce){.fri-float,.fri-eye,.fri-glow,.fri-ant,.fri-wave,.fri-talk{animation:none}.fri-panel{transition:none}}
