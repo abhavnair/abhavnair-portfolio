@@ -699,9 +699,9 @@
     const MAIL = "mailto:abhavnairofficial@gmail.com";
     const DEFAULT = ["What does Abhav do?", "Show his projects", "Where has he chaired?", "How can I contact him?"];
     const KB = [
-      { k: [/\b(hi|hello|hey|hii|namaste|good (morning|afternoon|evening))\b/], t: "Hi! I'm Friday, Abhav's assistant. Ask me about his projects, experience, skills or how to reach him.", n: DEFAULT },
+      { k: [/\b(hi|hello|hey|hii|namaste|good (morning|afternoon|evening))\b/], t: "Hi! I'm Friday, Abhav's personal AI assistant. Ask me about his projects, experience, skills or how to reach him.", n: DEFAULT },
       { k: [/\b(who (is|are) (abhav|he)|about abhav|about him|introduce|what does (abhav|he) do|what do(es)? abhav do|summary|overview|background)\b/], t: "Abhav Rajit Nair is a strategy and sustainability consultant with a focus on Responsible AI & ESG. He's a final-year Electrical and Computer Engineering student, a United Nations Millennium Fellow and the founder of the International Matrix Foundation.", b: [B("About", "#story"), B("Experience", "#path")], n: ["Show his projects", "Where has he chaired?", "What are his skills?"] },
-      { k: [/\b(who are you|your name|what are you|are you (an? )?(ai|bot|robot)|friday)\b/], t: "I'm Friday, a small assistant built into this site. I'm not connected to the internet or a big AI. I only know what's on these pages, so I can answer about Abhav's work, but not general topics.", n: DEFAULT },
+      { k: [/\b(who are you|your name|what are you|are you (an? )?(ai|bot|robot)|friday)\b/], t: "I'm Friday, Abhav's personal AI assistant. I live inside this page and only know what's on this site, so I can answer about Abhav's work, but not general topics.", n: DEFAULT },
       { k: [/\bprojects?\b/, /\b(built|build|made)\b/], t: "Abhav's projects: Flux Dock (a subsurface wireless charging dock for autonomous vehicles, his final-year project), Wireless Power Transfer using Magnetic Resonance Induction, Nanorobotics in Advancing Biomedicine, EcoCollect (a smart waste management app), Hosp-Ease (a smart hospital automation system) and The Web Scraper. Ask me about any of them.", b: [B("See projects", "#work")], n: ["Tell me about Flux Dock", "What is EcoCollect?", "What are his skills?"] },
       { k: [/\b(flux|dock|subsurface|servo)\b/], t: "Flux Dock is his final-year project (team of 4): a proof-of-concept charging dock where a transmitter coil sits below the surface and is lifted by a servo mechanism when an IR sensor detects a vehicle. An ESP32 generates a 150 kHz switching waveform to drive a MOSFET half-bridge, and the receiver firmware is validated with 193 passing unit tests.", b: [B("See projects", "#work")], n: ["Show his projects", "What are his skills?"] },
       { k: [/\b(wireless power|magnetic resonance|induction|wpt)\b/], t: "His third-year mini project was a resonant inductive coupling-based EV charging system, with AC-DC conversion, boost converters and an H-bridge inverter (ESP32 + TLP250). He evaluated efficiency and resonance tuning.", b: [B("See projects", "#work")], n: ["Tell me about Flux Dock", "Show his projects"] },
@@ -731,7 +731,7 @@
       { k: [/\b(thank\w*|thx|great|cool|nice|awesome)\b/], t: "You're welcome! Ask me anything else about Abhav.", n: DEFAULT },
       { k: [/\b(bye|goodbye|see you)\b/], t: "Bye! Come back any time.", n: DEFAULT }
     ];
-    const GREET = { t: "Hi, I'm Friday! I can tell you about Abhav's projects, experience, skills and how to reach him. What would you like to know?", n: DEFAULT };
+    const GREET = { t: "Hi, I'm Friday, Abhav's personal AI assistant! I can tell you about his projects, experience, skills and how to reach him. What would you like to know?", n: DEFAULT };
     const FALLBACK = { t: "I'm not sure about that. I only know what's on this site, so I can't answer general questions. Try one of these, or email Abhav directly.", b: [U("Email", MAIL)], n: DEFAULT };
 
     const norm = (s) => " " + s.toLowerCase().replace(/[^a-z0-9+&.,' \u00e9]/g, " ").replace(/\s+/g, " ").trim() + " ";
@@ -777,7 +777,46 @@
         if (!isTouch) setTimeout(() => inp.focus(), 250);
       }
     }
-    btn.addEventListener("click", () => toggle());
+    // Flying: every 10 seconds Friday takes a short trip to a random spot, waves, and flies home
+    const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+    const svgEl = btn.querySelector("svg");
+    let curX = 0, curY = 0, flightId = 0, tripId = 0, tripOn = false, hold = false;
+    const away = () => Math.abs(curX) + Math.abs(curY) > 2;
+    const flyTo = (tx, ty, ms, arc) => new Promise((res) => {
+      const sx = curX, sy = curY, cxp = (sx + tx) / 2, cyp = Math.min(sy, ty) - arc, t0 = performance.now(), id = ++flightId;
+      const step = (now) => {
+        if (id !== flightId) return res(false);
+        const p = Math.min(1, (now - t0) / ms), e = p < 0.5 ? 2 * p * p : 1 - Math.pow(-2 * p + 2, 2) / 2, u = 1 - e;
+        const nx = u * u * sx + 2 * u * e * cxp + e * e * tx, ny = u * u * sy + 2 * u * e * cyp + e * e * ty;
+        svgEl.style.transform = `rotate(${cl((nx - curX) * 1.4, -14, 14).toFixed(1)}deg)`;
+        curX = nx; curY = ny; fri.style.transform = `translate(${nx.toFixed(1)}px,${ny.toFixed(1)}px)`;
+        if (p < 1) requestAnimationFrame(step); else { svgEl.style.transform = ""; res(true); }
+      };
+      requestAnimationFrame(step);
+    });
+    const trip = async () => {
+      if (rm || open || busy || tripOn || document.hidden || document.body.classList.contains("loading") || document.body.classList.contains("menu")) return;
+      const me = ++tripId; tripOn = true; hold = false; nudge.classList.remove("on");
+      const cs = getComputedStyle(fri), baseL = parseFloat(cs.left) || 12, baseB = parseFloat(cs.bottom) || 12, w = btn.offsetWidth, h = btn.offsetHeight, baseT = innerHeight - baseB - h;
+      const tl = 24 + Math.random() * Math.max(10, innerWidth - w - 48), tt = 90 + Math.random() * Math.max(10, innerHeight - h - 190);
+      fri.classList.add("fri-fly"); setPose("happy");
+      const ok = await flyTo(tl - baseL, tt - baseT, 1800 + Math.random() * 700, 90);
+      fri.classList.remove("fri-fly");
+      if (me !== tripId) return;
+      if (ok) { setPose("wave", 2200); await wait(2600); while (hold && me === tripId) await wait(500); }
+      if (me !== tripId) return;
+      if (away()) { fri.classList.add("fri-fly"); setPose("happy"); await flyTo(0, 0, 1700, 70); fri.classList.remove("fri-fly"); if (me !== tripId) return; setPose("idle"); }
+      tripOn = false;
+    };
+    btn.addEventListener("pointerenter", () => { if (away()) hold = true; });
+    btn.addEventListener("pointerleave", () => { hold = false; });
+    btn.addEventListener("click", async () => {
+      if (away() || tripOn) {
+        tripId++; flightId++; tripOn = false; fri.classList.add("fri-fly");
+        await flyTo(0, 0, 600, 30); fri.classList.remove("fri-fly"); setPose("idle");
+      }
+      toggle();
+    });
     $(".fri-x").addEventListener("click", () => { toggle(false); btn.focus(); });
     document.addEventListener("keydown", (e) => { if (e.key === "Escape" && open) { toggle(false); btn.focus(); } });
     form.addEventListener("submit", (e) => { e.preventDefault(); const v = inp.value; inp.value = ""; ask(v); });
@@ -791,6 +830,7 @@
     const hello = () => {
       if (document.body.classList.contains("loading")) { setTimeout(hello, 400); return; }
       setTimeout(() => { if (open || nudged) return; nudged = true; nudge.classList.add("on"); setPose("wave", 2400); setTimeout(() => nudge.classList.remove("on"), 7000); }, 2500);
+      setInterval(trip, 10000);
     };
     hello();
   }
