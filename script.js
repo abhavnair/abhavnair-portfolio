@@ -408,7 +408,9 @@
   const goHash = (id) => {
     const tgt = id && id.length > 1 ? $(id) : null;
     if (!tgt) return false;
-    const top = Math.max(0, tgt.getBoundingClientRect().top + scrollY - (tgt.matches("li") ? vh * 0.3 : 0));
+    const flatTop = (el) => { let t = 0; for (let n = el; n; n = n.offsetParent) t += n.offsetTop; return t; };
+    const base = document.documentElement.classList.contains("d3") ? flatTop(tgt) : tgt.getBoundingClientRect().top + scrollY;
+    const top = Math.max(0, base - (tgt.matches("li") ? vh * 0.3 : 0));
     const flash = () => { if (tgt.matches("li")) { tgt.classList.remove("flash"); void tgt.offsetWidth; tgt.classList.add("flash"); } };
     if (rm || !wipe) { jump(top); flash(); return true; }
     wipe.style.transition = "transform .5s cubic-bezier(.7,0,.2,1)"; wipe.style.transform = "translateY(0)";
@@ -674,6 +676,57 @@
     thm.addEventListener("click", redraw);
   }
 
+
+  // ===== 3D fly-through mode: sections recede into a tunnel as you scroll (optional, off by default) =====
+  let set3d = () => {};
+  const d3b = $("#d3");
+  if (d3b && !rm) {
+    const main = $("main"), secs = [...main.children], root = document.documentElement;
+    const grid = document.createElement("div"); grid.id = "d3grid"; grid.setAttribute("aria-hidden", "true"); document.body.appendChild(grid);
+    const hint = document.createElement("div"); hint.id = "d3hint"; hint.setAttribute("role", "status"); document.body.appendChild(hint);
+    let on = false, rafId = 0, geo = [], mainTop = 0, hintT = 0;
+    const flat = (el) => { let t = 0; for (let n = el; n; n = n.offsetParent) t += n.offsetTop; return t; };
+    const measure = () => { mainTop = flat(main); geo = secs.map((s) => ({ el: s, top: flat(s), h: s.offsetHeight })); };
+    let lastY = scrollY, vel = 0, sway = 0;
+    const paint = () => {
+      const y = scrollY;
+      vel += ((y - lastY) - vel) * 0.12; lastY = y; sway += ((Math.sin(y / 1100) * (innerWidth <= 720 ? 1 : 2.2)) - sway) * 0.08;
+      main.style.transformOrigin = "50% " + (y + innerHeight / 2 - mainTop).toFixed(0) + "px";
+      main.style.transform = "rotateX(" + Math.max(-4, Math.min(4, vel * 0.12)).toFixed(2) + "deg) rotateY(" + sway.toFixed(2) + "deg)";
+      const vc = y + innerHeight / 2, ph = innerWidth <= 720, vhh = innerHeight;
+      main.style.perspectiveOrigin = "50% " + (vc - mainTop).toFixed(0) + "px";
+      grid.style.backgroundPositionY = ((y * 0.5) % 60).toFixed(1) + "px";
+      geo.forEach((g, i) => {
+        let dd = 0, o = "50% 50%";
+        if (vc < g.top) { dd = (g.top - vc) / vhh; o = "50% 0"; } else if (vc > g.top + g.h) { dd = (g.top + g.h - vc) / vhh; o = "50% 100%"; }
+        const a = Math.min(1.5, Math.abs(dd) * 1.4), s = Math.sign(dd), side = i % 2 ? 1 : -1, c = Math.min(1, a);
+        const rx = s * c * (ph ? 18 : 36), z = -a * (ph ? 300 : 640), x = ph ? 0 : side * c * innerWidth * 0.07, ry = ph ? 0 : -side * c * 9;
+        g.el.style.transformOrigin = o;
+        g.el.style.transform = a < 0.002 ? "" : "translate3d(" + x.toFixed(1) + "px,0," + z.toFixed(1) + "px) rotateX(" + rx.toFixed(2) + "deg) rotateY(" + ry.toFixed(2) + "deg)";
+        g.el.style.opacity = a < 0.002 ? "" : String(Math.max(0.15, 1 - Math.min(0.85, a * 0.9)).toFixed(3));
+      });
+    };
+    const loop = () => { paint(); rafId = requestAnimationFrame(loop); };
+    set3d = (v) => {
+      if (v === on) return; on = v;
+      d3b.setAttribute("aria-pressed", on); d3b.title = "3D mode (" + (on ? "on" : "off") + ")";
+      root.classList.toggle("d3", on);
+      clearTimeout(hintT);
+      if (on) {
+        measure(); main.style.perspective = (innerWidth <= 720 ? 900 : 1200) + "px"; secs.forEach((s) => { s.style.willChange = "transform, opacity"; });
+        cancelAnimationFrame(rafId); rafId = requestAnimationFrame(loop);
+        hint.textContent = "3D mode on. Scroll to fly through the page."; hint.classList.add("on"); hintT = setTimeout(() => hint.classList.remove("on"), 3200);
+      } else {
+        cancelAnimationFrame(rafId); hint.classList.remove("on");
+        main.style.perspective = ""; main.style.perspectiveOrigin = ""; main.style.transform = ""; main.style.transformOrigin = "";
+        secs.forEach((s) => { s.style.transform = ""; s.style.opacity = ""; s.style.transformOrigin = ""; s.style.willChange = ""; });
+      }
+    };
+    d3b.addEventListener("click", () => set3d(!on));
+    const re = () => { if (on) { secs.forEach((s) => { s.style.transform = ""; }); measure(); } };
+    addEventListener("resize", re); addEventListener("load", re);
+    if (window.ResizeObserver) new ResizeObserver(re).observe(main);
+  } else if (d3b) d3b.style.display = "none";
 
   // ===== Aura: the site assistant. Answers come only from what is on this site =====
   const fri = $("#fri");
@@ -1079,6 +1132,7 @@
         return { t: "Timer set for " + v + " " + nm + (v === 1 ? "" : "s") + ". I'll tell you when it's done, as long as this page stays open.", n: DEFAULT, run: () => setTimeout(() => { add("fri-b", "Time's up! Your " + v + " " + nm + (v === 1 ? "" : "s") + " timer has finished."); setPose("wave", 2400); if (!open) { nudge.textContent = "Your timer is done!"; nudge.classList.add("on"); setTimeout(() => { nudge.classList.remove("on"); nudge.textContent = "Hi, I'm Aura, Abhav's personal AI assistant!"; }, 6000); } down(); }, ms) };
       }
       // site controls
+      if (/\b(3 ?d|fly ?through|tunnel)\b/.test(t)) { const b3 = document.getElementById("d3"); if (!b3 || b3.style.display === "none") return { t: "3D mode isn't available here (it is turned off when reduced motion is on).", n: DEFAULT }; const want = /\b(off|disable|exit|stop|normal)\b/.test(t) ? false : true; set3d(want); return { t: want ? "3D mode is on. Scroll to fly through the page." : "3D mode is off.", n: DEFAULT }; }
       if (/\b(dark mode|go dark|night mode|light mode|go light|day mode|switch theme|toggle theme|change theme)\b/.test(t)) { const dk = document.documentElement.getAttribute("data-th") === "dark", want = /dark|night/.test(t) ? true : /light|day/.test(t) ? false : !dk; if (want !== dk) BTN("thm"); return { t: want ? "Dark mode is on." : "Light mode is on.", n: DEFAULT }; }
       if (/\b(sound|music|audio)\b/.test(t) && /\b(on|off|toggle|play|stop|mute|unmute|enable|disable)\b/.test(t)) { const s = document.getElementById("snd"), on = s && s.getAttribute("aria-pressed") === "true", want = /\b(off|stop|mute|disable)\b/.test(t) && !/unmute/.test(t) ? false : /\b(on|play|unmute|enable)\b/.test(t) ? true : !on; if (s && want !== on) s.click(); return { t: want ? "Sound is on." : "Sound is off.", n: DEFAULT }; }
       if (/\b(scroll (to )?(the )?top|back to top|go to top|take me (to the )?top)\b/.test(t)) { goHash("#hero") || scrollTo({ top: 0, behavior: "smooth" }); return { t: "Taking you back to the top.", n: DEFAULT }; }
@@ -1087,7 +1141,7 @@
       if (/\b(whatsapp|message abhav|dm abhav|talk to abhav|chat with abhav|connect with abhav)\b/.test(t)) return { t: "You can message Abhav directly on WhatsApp.", b: [U("Open WhatsApp", "https://api.whatsapp.com/send/?phone=919074044693&text=Hi+Abhav%2C+Let%E2%80%99s+Connect%21&type=phone_number&app_absent=0")], n: DEFAULT };
       if (/\b(project )?anchor\b|\bimpact challenge\b|\bconnected\b/.test(t) && /anchor|connected|impact/.test(t)) return { t: "Project ANCHOR is a volunteer-retention strategy built for ConnectEd at the HPAIR Harvard Youth Leadership Summit 2026. Its core idea, the Anchor Fellowship, turns a pause into a role change instead of an exit, with Anchor Pairs, trigger-based interventions, an Impact Passport, Anchor Buddy and a Co-Pilot Track, all within a $0 budget.", b: [B("See project", "#work"), U("View strategy", "Project-ANCHOR.pdf")], n: DEFAULT };
       // help, small talk, utilities
-      if (/^(help|commands|menu|what can i ask|features|what can you do|abilities)\??$/.test(t) || /\b(your (features|commands|abilities)|what can you do)\b/.test(t)) return { t: "Here's what I can do:\n- Abhav: projects, experience, skills, contact\n- Maths: arithmetic, percentages, roots, equations (solve x + 5 = 12), conversions\n- Fun: 30 jokes, riddles, fun facts, quotes, a quiz, rock-paper-scissors, coin and dice\n- Knowledge: AI, tech, sustainability, science, capitals, India\n- Tools: timers, dates, countdowns, text tools\n- Site: dark mode, sound, jump to any section\n- Memory: tell me your name, or teach me with \"teach: question = answer\".", b: [B("Meet Aura", "#aura")], n: ["Tell me a joke", "Quiz me", "Solve x + 5 = 12", "Set a timer for 30 seconds"] };
+      if (/^(help|commands|menu|what can i ask|features|what can you do|abilities)\??$/.test(t) || /\b(your (features|commands|abilities)|what can you do)\b/.test(t)) return { t: "Here's what I can do:\n- Abhav: projects, experience, skills, contact\n- Maths: arithmetic, percentages, roots, equations (solve x + 5 = 12), conversions\n- Fun: 30 jokes, riddles, fun facts, quotes, a quiz, rock-paper-scissors, coin and dice\n- Knowledge: AI, tech, sustainability, science, capitals, India\n- Tools: timers, dates, countdowns, text tools\n- Site: dark mode, sound, 3D mode, jump to any section\n- Memory: tell me your name, or teach me with \"teach: question = answer\".", b: [B("Meet Aura", "#aura")], n: ["Tell me a joke", "Quiz me", "Solve x + 5 = 12", "Set a timer for 30 seconds"] };
       if (/\b(i'?m bored|im bored|bored)\b/.test(t)) return { t: "Let's fix that! I can tell you a joke, quiz you, play rock-paper-scissors or share a riddle. What sounds good?", n: ["Tell me a joke", "Quiz me", "Riddle", "Rock paper scissors"] };
       if (/\b(clear|reset) (the )?chat\b|\bclear screen\b/.test(t)) return { t: "Chat cleared.", n: DEFAULT, run: () => setTimeout(() => { msgs.querySelectorAll(".fri-u,.fri-b").forEach((e, k, a) => { if (k < a.length - 1) e.remove(); }); }, 0) };
       if (/\b(who (made|built|created|designed) you|your (creator|developer|maker))\b/.test(t)) return { t: "Abhav Rajit Nair built me and this website. I'm his personal AI assistant, written in plain JavaScript and living in your browser.", n: DEFAULT };
