@@ -1364,7 +1364,15 @@
     if (!voice || !synth) return done && done();
     synth.cancel();
     const clean = t.replace(/\p{Extended_Pictographic}/gu, ""), short = clean.length > 320 ? clean.slice(0, 320).replace(/[^.!?\n]*$/, "") || clean.slice(0, 320) : clean;
-    const u = new SpeechSynthesisUtterance(short); u.lang = "en-IN"; u.pitch = 1.15; u.onend = () => done && done();
+    const u = new SpeechSynthesisUtterance(short);
+    u.lang = "en-US";
+    u.pitch = 1;
+    const usVoices = synth.getVoices().filter(v => /^en-US(?:-|$)/i.test(v.lang));
+    const preferredVoice = usVoices.find(v => /(samantha|ava|aria|jenny|michelle|zira|google us english female)/i.test(v.name))
+      || usVoices.find(v => /(female|natural)/i.test(v.name))
+      || usVoices[0];
+    if (preferredVoice) u.voice = preferredVoice;
+    u.onend = () => done && done();
     beep(880, 1175); synth.speak(u);
   };
   const listen = () => {
