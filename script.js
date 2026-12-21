@@ -1301,3 +1301,266 @@
   addEventListener("load", () => { update(); });
   requestAnimationFrame(frame);
 })();
+
+/* Aura add-on. Load after script.js. Uses the existing page elements only. */
+(() => {
+  const $ = (s) => document.querySelector(s), $$ = (s) => [...document.querySelectorAll(s)];
+  const fri = $("#fri"); if (!fri) return;
+  const btn = $("#fribtn"), panel = $("#fripanel"), msgs = $("#frimsgs"), chips = $("#frichips"), form = $("#friform"), inp = $("#friin"), face = $("#frface");
+  const rm = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const pick = (a) => a[Math.floor(Math.random() * a.length)];
+  const store = (k, v) => { try { if (v === undefined) return JSON.parse(localStorage.getItem(k)); localStorage.setItem(k, JSON.stringify(v)); } catch (e) { return null; } };
+  const isOpen = () => panel.classList.contains("open");
+  const openPanel = () => { if (!isOpen()) btn.click(); };
+  const closePanel = () => { if (isOpen()) $(".fri-x").click(); };
+  const send = (t) => { inp.value = t; form.requestSubmit(); };
+
+  /* ---------- Beeps (follow the existing sound button) ---------- */
+  let ac;
+  const beep = (...notes) => {
+    if ($("#snd")?.getAttribute("aria-pressed") !== "true") return;
+    ac = ac || new (window.AudioContext || window.webkitAudioContext)();
+    notes.forEach((f, i) => {
+      const o = ac.createOscillator(), g = ac.createGain(), t = ac.currentTime + i * 0.09;
+      o.frequency.value = f; g.gain.setValueAtTime(0.12, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.12);
+      o.connect(g); g.connect(ac.destination); o.start(t); o.stop(t + 0.13);
+    });
+  };
+  let flying = false;
+  new MutationObserver(() => { const f = fri.classList.contains("fri-fly"); if (flying && !f) beep(440, 330); flying = f; }).observe(fri, { attributes: true, attributeFilter: ["class"] });
+
+  /* ---------- Emotions (drawn over her face, original untouched) ---------- */
+  const NS = "http://www.w3.org/2000/svg", layer = () => document.createElementNS(NS, "g");
+  const fx = layer(), hat = layer(); face.parentNode.append(fx, hat);
+  const line = (d, w = 5) => `<path d="${d}" stroke="#8fc0ff" stroke-width="${w}" fill="none" stroke-linecap="round"/>`;
+  const txt = (s) => `<text x="160" y="40" font-size="30" font-weight="700" fill="#8fc0ff">${s}</text>`;
+  const FACE = {
+    laugh: line("M72 86l18-6-18-8M128 86l-18-6 18-8") + '<path d="M84 96q16 26 32 0z" fill="#8fc0ff"/>',
+    confused: '<circle cx="82" cy="82" r="11" fill="#8fc0ff"/><circle cx="118" cy="86" r="6" fill="#8fc0ff"/>' + line("M90 106q6-7 11 0t11 0", 3.5) + txt("?"),
+    party: line("M72 86q10-14 20 0M108 86q10-14 20 0") + '<path d="M84 96q16 22 32 0z" fill="#8fc0ff"/>' + txt("★"),
+    yawn: line("M72 82h20M108 82h20") + '<ellipse cx="100" cy="104" rx="10" ry="13" fill="#8fc0ff"/>',
+    sleep: line("M72 86q10 8 20 0M108 86q10 8 20 0M94 105h12", 4) + txt("z")
+  };
+  let emoT;
+  const emote = (n, ms = 2600) => {
+    clearTimeout(emoT); fx.innerHTML = FACE[n] || ""; face.style.display = FACE[n] ? "none" : "";
+    if (FACE[n] && ms) emoT = setTimeout(() => emote(), ms);
+  };
+
+  /* ---------- Outfits ---------- */
+  const OUTFIT = {
+    christmas: '<path d="M58 46Q92-12 152 30L142 50Z" fill="#d42a2a"/><rect x="52" y="40" width="96" height="14" rx="7" fill="#fff"/><circle cx="153" cy="32" r="10" fill="#fff"/>',
+    diwali: [46, 73, 100, 127, 154].map((x, i) => `<circle cx="${x}" cy="${i % 2 ? 34 : 42}" r="6" fill="${i % 2 ? "#ff7a1a" : "#ffd23f"}"/>`).join("") + '<path d="M46 42L73 34 100 42 127 34 154 42" stroke="#ffd23f" fill="none"/>',
+    onam: [52, 68, 84, 100, 116, 132, 148].map((x, i) => `<circle cx="${x}" cy="${44 - (i < 4 ? i : 6 - i) * 3}" r="9" fill="${["#ffb000", "#fff", "#ff6a00"][i % 3]}"/>`).join(""),
+    none: ""
+  };
+  const season = () => { const d = new Date(), n = (d.getMonth() + 1) * 100 + d.getDate(); return n >= 1201 ? "christmas" : n >= 1020 && n <= 1115 ? "diwali" : n >= 815 && n <= 915 ? "onam" : "none"; };
+  hat.innerHTML = OUTFIT[season()];
+
+  /* ---------- Voice and microphone ---------- */
+  const SR = window.SpeechRecognition || window.webkitSpeechRecognition, synth = window.speechSynthesis;
+  let voice = !!store("aura-voice"), spoken = false, rec = null;
+  const speak = (t, done) => {
+    if (!voice || !synth) return done && done();
+    synth.cancel();
+    const clean = t.replace(/\p{Extended_Pictographic}/gu, ""), short = clean.length > 320 ? clean.slice(0, 320).replace(/[^.!?\n]*$/, "") || clean.slice(0, 320) : clean;
+    const u = new SpeechSynthesisUtterance(short); u.lang = "en-IN"; u.pitch = 1.15; u.onend = () => done && done();
+    beep(880, 1175); synth.speak(u);
+  };
+  const listen = () => {
+    if (!SR) return post("Your browser doesn't support voice input. Try Chrome, Edge or Safari.");
+    if (rec) return rec.stop();
+    synth?.cancel(); rec = new SR(); rec.lang = "en-IN";
+    rec.onresult = (e) => send(e.results[0][0].transcript);
+    rec.onerror = () => post("I couldn't hear that. Check microphone permission and try again.");
+    rec.onend = () => { rec = null; mic.setAttribute("aria-pressed", false); };
+    mic.setAttribute("aria-pressed", true); rec.start();
+  };
+
+  /* ---------- Chat helpers and toolbar ---------- */
+  const bubble = (cls, t) => { const d = document.createElement("div"); d.className = cls; d.textContent = t; msgs.appendChild(d); msgs.scrollTop = msgs.scrollHeight; };
+  const post = (t, opts = []) => {
+    bubble("fri-b", t); chips.innerHTML = "";
+    opts.forEach((o) => { const c = document.createElement("button"); c.type = "button"; c.textContent = o; c.onclick = () => send(o); chips.appendChild(c); });
+  };
+  const bar = document.createElement("div"); bar.className = "ap-bar"; bar.setAttribute("role", "toolbar"); bar.setAttribute("aria-label", "Aura options"); panel.appendChild(bar);
+  const tool = (label, fn, pressed) => { const b = document.createElement("button"); b.type = "button"; b.textContent = label; if (pressed !== undefined) b.setAttribute("aria-pressed", pressed); b.onclick = () => fn(b); bar.appendChild(b); return b; };
+  const setVoice = (v) => { voice = v; store("aura-voice", v); vb.setAttribute("aria-pressed", v); if (!v) synth?.cancel(); };
+  const vb = tool("Voice", () => setVoice(!voice), voice);
+  const mic = tool("Mic", () => listen(), false);
+  const sm = tool("Spoken mode", (b) => { spoken = !spoken; b.setAttribute("aria-pressed", spoken); setVoice(spoken); if (spoken) speak("Spoken mode is on. Ask me after the reply ends.", listen); else rec?.stop(); }, false);
+  const setBig = (v) => { panel.classList.toggle("ap-big", v); lt.setAttribute("aria-pressed", v); store("aura-big", v); };
+  const lt = tool("Larger text", () => setBig(!panel.classList.contains("ap-big")), false);
+  setBig(!!store("aura-big"));
+  tool("Show me around", () => tour());
+  tool("Games", () => send("games"));
+
+  new MutationObserver((ms) => ms.forEach((m) => m.addedNodes.forEach((n) => {
+    if (!n.classList?.contains("fri-b") || n.classList.contains("fri-ty")) return;
+    const c = n.cloneNode(true); c.querySelector(".fri-act")?.remove(); const t = c.textContent;
+    const asked = [...msgs.querySelectorAll(".fri-u")].pop()?.textContent || "";
+    if (/Perfect score|You win|You got it/.test(t)) { emote("party", 4000); confetti(); }
+    else if (/don't know that one/.test(t)) emote("confused");
+    else if (/joke|funny|haha|lol/i.test(asked)) emote("laugh");
+    speak(t, () => { if (spoken && isOpen() && !rec) listen(); });
+  }))).observe(msgs, { childList: true });
+
+  /* ---------- Speech bubble beside her ---------- */
+  const sayEl = document.createElement("div"); sayEl.className = "ap-say"; sayEl.setAttribute("role", "status"); sayEl.hidden = true; fri.appendChild(sayEl);
+  let sayT;
+  const say = (t, acts = [], ms = 7000) => {
+    clearTimeout(sayT); sayEl.textContent = t; sayEl.hidden = false;
+    acts.forEach(([l, fn]) => { const b = document.createElement("button"); b.type = "button"; b.textContent = l; b.onclick = () => { sayEl.hidden = true; fn(); }; sayEl.appendChild(b); });
+    if (ms) sayT = setTimeout(() => (sayEl.hidden = true), ms);
+  };
+  const flyTo = (x, y) => { fri.style.translate = `${x}px ${y}px`; sayEl.classList.toggle("flip", x > innerWidth / 2); };
+
+  /* ---------- Guided tour ---------- */
+  const STOPS = [["story", "This is Abhav: engineering student, strategist and founder."], ["numbers", "His impact in numbers, including a record 380 delegates."], ["work", "Projects, from Project ANCHOR to the Flux Dock charging system."], ["global", "His global work, with a map you can click."], ["path", "Industry practicums, internships and education."], ["skills", "Skills across sustainability, analytics and governance."], ["contact", "And here is how to reach him. Thanks for flying with me!"]];
+  let run = 0;
+  const endTour = () => { run++; document.body.classList.remove("ap-tour"); flyTo(0, 0); sayEl.hidden = true; synth?.cancel(); };
+  const tour = (i = 0, id = ++run) => {
+    if (id !== run) return;
+    if (i >= STOPS.length) return endTour();
+    closePanel(); document.body.classList.add("ap-tour");
+    const [sec, words] = STOPS[i];
+    document.getElementById(sec).scrollIntoView({ behavior: rm ? "auto" : "smooth" });
+    flyTo(i % 2 ? Math.max(0, innerWidth - 110) : 10, -Math.round(innerHeight * 0.3));
+    say(words, [["Next", () => tour(i + 1)], ["Stop", endTour]], 0); beep(660, 880);
+    const here = ++step, go = () => setTimeout(() => { if (here === step && id === run) tour(i + 1, id); }, 1500);
+    if (voice) speak(words, go); else setTimeout(go, 4000);
+  };
+  let step = 0;
+
+  /* ---------- Page awareness ---------- */
+  const seen = new Set(); let lastNote = Date.now(), pend;
+  const NOTES = { global: "Want to know about his global work?", path: "Curious about his experience?", skills: "Shall I sum up his skills?", contact: "Want to get in touch?" };
+  const io = new IntersectionObserver((es) => es.forEach((e) => {
+    if (!e.isIntersecting) return;
+    clearTimeout(pend);
+    pend = setTimeout(() => {
+      const el = e.target, name = el.querySelector("h3")?.textContent, key = el.matches(".pc") ? name : el.id;
+      if (seen.has(key) || isOpen() || document.body.matches(".loading,.menu,.ap-tour,.ap-game") || Date.now() - lastNote < 15000) return;
+      seen.add(key); lastNote = Date.now();
+      const q = el.matches(".pc") ? "Tell me about " + name : { global: "Show the map", path: "Tell me about his experience", skills: "What are his skills?", contact: "How can I contact him?" }[el.id];
+      say(el.matches(".pc") ? `That's ${name.split(" using ")[0]}. Want the story?` : NOTES[el.id], [["Yes", () => { openPanel(); setTimeout(() => send(q), 500); }], ["No thanks", () => {}]]);
+    }, 1500);
+  }), { rootMargin: "-45% 0px -45% 0px" });
+  $$("#work .pc,#global,#path,#skills,#contact").forEach((el) => io.observe(el));
+
+  /* ---------- Idle: look around, yawn, nap ---------- */
+  let last = Date.now(), stage = 0;
+  const wake = () => { last = Date.now(); if (stage) { stage = 0; document.body.classList.remove("ap-nap"); emote(); } };
+  ["pointermove", "pointerdown", "keydown", "scroll", "touchstart"].forEach((ev) => addEventListener(ev, wake, { passive: true }));
+  setInterval(() => {
+    const s = (Date.now() - last) / 1000;
+    if (document.hidden || isOpen() || document.body.matches(".loading,.ap-tour,.ap-game")) return;
+    if (s > 70) { if (stage < 3) { stage = 3; document.body.classList.add("ap-nap"); emote("sleep", 0); } }
+    else if (s > 40) { if (stage < 2) { stage = 2; emote("yawn"); } }
+    else if (s > 20) { stage = 1; face.style.transform = `translate(${pick([-6, 0, 6])}px,${pick([-3, 0, 3])}px)`; }
+  }, 1500);
+
+  /* ---------- Fun: confetti, party, catch-me ---------- */
+  function confetti() {
+    for (let i = 0; i < 60; i++) { const b = document.createElement("i"); b.className = "ap-bit"; b.style.cssText = `left:${Math.random() * 100}vw;background:hsl(${Math.random() * 360} 85% 60%);animation-delay:${Math.random()}s`; document.body.appendChild(b); setTimeout(() => b.remove(), 3800); }
+  }
+  const party = () => { confetti(); emote("party", 4000); fri.classList.add("ap-spin"); setTimeout(() => fri.classList.remove("ap-spin"), 2100); beep(523, 659, 784, 1047); say("Secret unlocked! Party mode!"); };
+  let catches = -1, hop, over;
+  const jump = () => flyTo(Math.random() * Math.max(0, innerWidth - 110), -Math.random() * Math.max(0, innerHeight - 220));
+  const endCatch = () => { clearInterval(hop); clearTimeout(over); document.body.classList.remove("ap-game"); flyTo(0, 0); say(catches >= 5 ? "You caught me five times. You win!" : `Time's up! You caught me ${catches} times.`); if (catches >= 5) confetti(); catches = -1; };
+  const catchMe = () => { closePanel(); document.body.classList.add("ap-game"); catches = 0; say("Catch me 5 times in 20 seconds!", [], 3000); jump(); hop = setInterval(jump, 1300); over = setTimeout(endCatch, 20000); };
+  document.addEventListener("click", (e) => {
+    if (catches < 0 || !btn.contains(e.target)) return;
+    e.stopPropagation(); e.preventDefault(); catches++; beep(990); if (catches >= 5) endCatch(); else jump();
+  }, true);
+
+  /* ---------- Word games, trivia, daily challenge ---------- */
+  const WORDS = ["sustainability", "governance", "resolution", "delegate", "committee", "wireless", "resonance", "inverter", "biodiversity", "diplomacy", "strategy", "nanorobotics"];
+  const TRIVIA = {
+    abhav: [["How many delegates were in his record UN committee?", "380"], ["Which city is Abhav based in?", "thiruvananthapuram"], ["What is the name of his charging dock?", "flux dock"]],
+    science: [["Which planet is closest to the Sun?", "mercury"], ["What gas do humans need to breathe?", "oxygen"], ["What is the chemical symbol for gold?", "au"]],
+    tech: [["What does CPU stand for?", "central processing unit"], ["Which language styles web pages?", "css"], ["How many bits are in a byte?", "8"]],
+    india: [["What is the capital of India?", "new delhi"], ["Which state is famous for Onam?", "kerala"], ["In which year did India gain independence?", "1947"]]
+  };
+  let game = null;
+  const mask = () => [...game.w].map((c) => (game.got.has(c) ? c : "_")).join(" ");
+  const startGame = (t) => {
+    const w = pick(WORDS);
+    if (t === "hangman") { game = { type: t, w, got: new Set(), lives: 6 }; return post(`Hangman! ${mask()}\nType one letter. 6 lives.`, ["e", "a", "r", "Stop game"]); }
+    if (t === "scramble") { let s = w; while (s === w) s = [...w].sort(() => Math.random() - 0.5).join(""); game = { type: t, a: w }; return post("Unscramble this word: " + s.toUpperCase(), ["Stop game"]); }
+    if (t === "daily") {
+      const day = new Date().toDateString(), all = Object.values(TRIVIA).flat(), [q, a] = all[Math.floor(Date.now() / 864e5) % all.length];
+      if (store("aura-daily")?.day === day) return post("You've solved today's challenge. Come back tomorrow!", ["Games"]);
+      game = { type: t, a, day }; return post("Daily challenge: " + q, ["Stop game"]);
+    }
+    const cat = t.split(" ")[1];
+    if (!TRIVIA[cat]) return post("Pick a trivia category.", Object.keys(TRIVIA).map((k) => "trivia " + k));
+    const [q, a] = pick(TRIVIA[cat]); game = { type: t, a }; post(q, ["Stop game"]);
+  };
+  const playGame = (t) => {
+    if (/^(stop|quit)( game)?$/.test(t)) { game = null; return post("Game over. Want another?", ["Games"]); }
+    if (game.type === "hangman") {
+      if (t === game.w) [...t].forEach((c) => game.got.add(c));
+      else if (/^[a-z]$/.test(t)) { if (!game.got.has(t)) { game.got.add(t); if (!game.w.includes(t)) game.lives--; } }
+      else return post("Type one letter, or the whole word.", ["Stop game"]);
+      if ([...game.w].every((c) => game.got.has(c))) { const w = game.w; game = null; return post(`You got it! The word was ${w}.`, ["Hangman", "Games"]); }
+      if (game.lives < 1) { const w = game.w; game = null; emote("confused"); return post(`Out of lives. It was ${w}.`, ["Hangman", "Games"]); }
+      return post(`${mask()}\nLives left: ${game.lives}`, ["Stop game"]);
+    }
+    if (t !== game.a) return post("Not quite, try again.", ["Stop game"]);
+    let extra = "";
+    if (game.type === "daily") { const old = store("aura-daily"), yes = new Date(Date.now() - 864e5).toDateString(), n = old?.day === yes ? old.streak + 1 : 1; store("aura-daily", { day: game.day, streak: n }); extra = ` Streak: ${n}.`; }
+    game = null; post("You got it!" + extra, ["Games"]);
+  };
+
+  /* ---------- Typo tolerance ---------- */
+  const SHORT = { wat: "what", wht: "what", r: "are", u: "you", ur: "your", pls: "please", plz: "please", abt: "about", hw: "how", cn: "can" };
+  const VOCAB = "what about projects project skills experience education contact abhav tell show where chaired committee conferences languages harvard millennium foundation ambassador internship joke quiz riddle hangman scramble trivia summary email linkedin github instagram resume location numbers global".split(" ");
+  const dist = (a, b) => {
+    const d = [...Array(a.length + 1)].map((_, i) => [i, ...Array(b.length).fill(0)]); d[0] = [...Array(b.length + 1).keys()];
+    for (let i = 1; i <= a.length; i++) for (let j = 1; j <= b.length; j++) {
+      d[i][j] = Math.min(d[i - 1][j] + 1, d[i][j - 1] + 1, d[i - 1][j - 1] + (a[i - 1] !== b[j - 1]));
+      if (i > 1 && j > 1 && a[i - 1] === b[j - 2] && a[i - 2] === b[j - 1]) d[i][j] = Math.min(d[i][j], d[i - 2][j - 2] + 1);
+    }
+    return d[a.length][b.length];
+  };
+  const fix = (s) => /^(teach|my name|i am|i'm|call me|reverse|upper|lower|capital|count|is )|@|=|\d/i.test(s) ? s : s.replace(/[a-z]+/gi, (w) => {
+    const l = w.toLowerCase(); if (SHORT[l]) return SHORT[l];
+    if (l.length < 5 || VOCAB.includes(l)) return w;
+    return VOCAB.find((v) => v[0] === l[0] && dist(l, v) <= (l.length > 6 ? 2 : 1)) || w;
+  });
+
+  /* ---------- Commands (runs before the original handler) ---------- */
+  const command = (t) => {
+    if (game) return () => playGame(t);
+    if (/^(show me around|tour|give me a tour|start tour)$/.test(t)) return () => tour();
+    if (/^(games|play a game)$/.test(t)) return () => post("Pick a game.", ["Hangman", "Scramble", "Trivia", "Daily challenge", "Catch me"]);
+    if (/^(hangman|scramble|word scramble|daily|daily challenge|trivia( \w+)?)$/.test(t)) return () => startGame(t.replace("word ", "").replace(" challenge", ""));
+    if (t === "catch me") return catchMe;
+    const o = t.match(/^(?:wear|outfit)\s+(?:a |the )?(christmas|diwali|onam|none)(?: hat| lights| flowers)?$|^(no|remove) outfit$/);
+    if (o) return () => { hat.innerHTML = OUTFIT[o[1] || "none"]; post(o[1] && o[1] !== "none" ? "How do I look?" : "Back to my usual look."); };
+    if (/^(open sesame|coke zero|do a barrel roll|party mode)$/.test(t)) return () => { party(); post("Secret unlocked! Party mode!"); };
+  };
+  document.addEventListener("submit", (e) => {
+    if (e.target !== form) return;
+    const raw = inp.value.trim(); if (!raw) return;
+    const t = raw.toLowerCase().replace(/[.?!]+$/, ""), fn = command(t) || command(fix(t));
+    if (!fn) { inp.value = fix(raw); return; }
+    e.preventDefault(); e.stopPropagation(); inp.value = ""; bubble("fri-u", raw); fn();
+  }, true);
+
+  /* ---------- Keyboard ---------- */
+  const KONAMI = "arrowup arrowup arrowdown arrowdown arrowleft arrowright arrowleft arrowright b a"; let keys = [];
+  btn.setAttribute("aria-keyshortcuts", "Alt+A"); mic.setAttribute("aria-keyshortcuts", "Alt+M");
+  addEventListener("keydown", (e) => {
+    keys = [...keys, e.key.toLowerCase()].slice(-10); if (keys.join(" ") === KONAMI) party();
+    if (e.altKey && e.code === "KeyA") { e.preventDefault(); btn.click(); }
+    if (e.altKey && e.code === "KeyM") { e.preventDefault(); openPanel(); listen(); }
+    if (e.key === "Escape") { if (document.body.classList.contains("ap-tour")) endTour(); synth?.cancel(); rec?.stop(); }
+    if (e.key === "Tab" && isOpen()) {
+      const f = [...panel.querySelectorAll("button,input,a[href]")].filter((x) => x.offsetParent !== null || x.getClientRects().length);
+      const i = f.indexOf(document.activeElement), n = e.shiftKey ? (i <= 0 ? f.length - 1 : i - 1) : (i + 1) % f.length;
+      e.preventDefault(); f[n]?.focus();
+    }
+  });
+})();
