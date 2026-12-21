@@ -31,6 +31,7 @@ Strategy and sustainability consultant · Founder, International Matrix Foundati
 - **Skills:** chips pop in and drift
 - **Footer:** socials, an inverted logo that glides into the centre and glows with the cursor, licence line
 - **Aura:** a floating robot assistant (Abhav's personal AI assistant) with her own "Meet Aura" section and poster. Rule-based, no server. Answers about Abhav, general knowledge (80+ topics), maths and equations, 30 jokes, riddles, a quiz, games, timers, dates, text tools, and site controls (dark mode, sound, jump to sections). Remembers your name and taught answers on your device only. Takes a short flight every 10 seconds.
+- **3D mode:** an optional "3D" button (next to sound and theme). Sections recede into a tunnel and tilt as you scroll, over a moving grid floor. Off by default, gentler on phones, hidden with reduced motion.
 - **Extras:** light/dark theme (remembered), optional ambient sound (off by default), mobile menu, reduced-motion support
 
 </details>
