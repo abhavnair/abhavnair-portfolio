@@ -1,6 +1,6 @@
 # Abhav Rajit Nair
 
-Strategy and sustainability consultant · Founder, International Matrix Foundation · UN Millennium Fellow · Electrical and Computer Engineering student.
+Strategy and sustainability consultant · Founder, International Matrix Foundation · UN Millennium Fellow · Electrical and Computer Engineering Undergraduate.
 
 [**Live site →**](https://abhavnair.github.io/abhavnair-portfolio/)
 
