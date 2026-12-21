@@ -762,6 +762,348 @@
     };
     let learned = []; try { learned = JSON.parse(localStorage.getItem("aura-learned") || "[]"); } catch (e) {}
     const saveLearned = () => { try { localStorage.setItem("aura-learned", JSON.stringify(learned.slice(-30))); } catch (e) {} };
+    // ===== Aura v2: bigger knowledge base, jokes, maths, games, quiz, timers and site controls =====
+    const pickR = (a) => a[Math.floor(Math.random() * a.length)];
+    const shuffle = (a) => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+    const JOKES = [
+      "Why do programmers prefer dark mode? Because light attracts bugs.",
+      "Why did the AI go to school? To improve its learning rate.",
+      "I told my computer I needed a break. Now it won't stop sending me Kit-Kat ads.",
+      "Why was the neural network bad at parties? It kept overfitting to the guest list.",
+      "There are 10 kinds of people: those who understand binary and those who don't.",
+      "Why did the engineer bring a ladder to the circuit lab? To reach the high voltage.",
+      "What do you call a fake noodle? An impasta.",
+      "Why don't scientists trust atoms? Because they make up everything.",
+      "I would tell you a UDP joke, but you might not get it.",
+      "Why did the MOSFET break up with the resistor? It felt too much resistance.",
+      "What did the ocean say to the beach? Nothing, it just waved.",
+      "Why was the math book sad? It had too many problems.",
+      "How do trees access the internet? They log in.",
+      "Why did the delegate bring a pencil to the MUN? To draw up a resolution.",
+      "What's a computer's favourite snack? Microchips.",
+      "Why did the solar panel get promoted? It always brought the sunshine.",
+      "My Wi-Fi and I have a lot in common. We both lose connection when things get serious.",
+      "Why did the developer go broke? He used up all his cache.",
+      "What do you call a sleeping dinosaur? A dino-snore.",
+      "Why can't you trust stairs? They're always up to something.",
+      "How does an ESG consultant say goodbye? Stay sustainable.",
+      "Why did the robot get bad grades? It kept running out of memory.",
+      "What did zero say to eight? Nice belt.",
+      "Why did the scarecrow win an award? He was outstanding in his field.",
+      "Why do bees have sticky hair? Because they use honeycombs.",
+      "I asked the AI to write a joke about recursion. It asked me to see the joke about recursion.",
+      "Why did the carbon atom go to the party? It wanted to bond.",
+      "What do you call a bear with no teeth? A gummy bear.",
+      "Why did the Wi-Fi router go to therapy? Too many unresolved connections.",
+      "Why did the chair join the committee? It wanted a seat at the table."
+    ];
+    let jOrder = shuffle(JOKES.map((_, i) => i)), jPos = 0;
+    const nextJoke = () => { if (jPos >= jOrder.length) { jOrder = shuffle(jOrder); jPos = 0; } return JOKES[jOrder[jPos++]]; };
+    const FACTS = [
+      "Honey never spoils. Edible honey has been found in ancient Egyptian tombs.",
+      "Octopuses have three hearts and blue blood.",
+      "A day on Venus is longer than its year.",
+      "Bananas are slightly radioactive because of their potassium.",
+      "The first computer bug was a real moth found in a Harvard Mark II relay in 1947.",
+      "Light from the Sun takes about 8 minutes and 20 seconds to reach Earth.",
+      "India has the world's largest postal network.",
+      "There are more possible chess games than atoms in the observable universe.",
+      "Wireless power transfer was first demonstrated by Nikola Tesla in the 1890s.",
+      "The human brain runs on roughly 20 watts, about the power of a dim light bulb.",
+      "Sharks existed before trees did.",
+      "A group of flamingos is called a flamboyance.",
+      "The first email was sent in 1971 by Ray Tomlinson.",
+      "Kerala was the first Indian state to achieve 100 percent literacy in a formal declaration (1991).",
+      "Trees in a forest share nutrients and signals through underground fungal networks."
+    ];
+    const QUOTES = [
+      "\"The best way to predict the future is to create it.\" (often attributed to Peter Drucker)",
+      "\"What gets measured gets managed.\" (Peter Drucker)",
+      "\"We do not inherit the earth from our ancestors, we borrow it from our children.\" (proverb)",
+      "\"Well done is better than well said.\" (Benjamin Franklin)",
+      "\"It always seems impossible until it's done.\" (Nelson Mandela)",
+      "\"Stay hungry, stay foolish.\" (Steve Jobs, quoting the Whole Earth Catalog)",
+      "\"The only way to do great work is to love what you do.\" (Steve Jobs)",
+      "\"If you want to go fast, go alone. If you want to go far, go together.\" (African proverb)"
+    ];
+    const RIDDLES = [
+      ["What has keys but can't open locks?", "keyboard", "A piano or a keyboard."],
+      ["What gets wetter the more it dries?", "towel", "A towel."],
+      ["I speak without a mouth and hear without ears. What am I?", "echo", "An echo."],
+      ["What has hands but can't clap?", "clock", "A clock."],
+      ["The more you take, the more you leave behind. What am I?", "footstep", "Footsteps."],
+      ["What can travel around the world while staying in a corner?", "stamp", "A stamp."],
+      ["What has a head and a tail but no body?", "coin", "A coin."],
+      ["What goes up but never comes down?", "age", "Your age."]
+    ];
+    const QUIZ = [
+      ["Which planet is known as the Red Planet?", ["Venus", "Mars", "Jupiter", "Mercury"], 1],
+      ["What does AI stand for?", ["Automated Input", "Artificial Intelligence", "Applied Internet", "Advanced Ignition"], 1],
+      ["Which gas do plants absorb for photosynthesis?", ["Oxygen", "Nitrogen", "Carbon dioxide", "Helium"], 2],
+      ["What does ESG stand for?", ["Energy, Safety, Growth", "Environmental, Social, Governance", "Economy, Society, Government", "Ethics, Strategy, Goals"], 1],
+      ["How many UN Sustainable Development Goals are there?", ["10", "12", "17", "25"], 2],
+      ["Which company's chip family does the ESP32 belong to?", ["Espressif", "Intel", "Nvidia", "Qualcomm"], 0],
+      ["What is the capital of Japan?", ["Osaka", "Kyoto", "Tokyo", "Nagoya"], 2],
+      ["What is the square root of 144?", ["10", "11", "12", "14"], 2],
+      ["Which ocean is the largest?", ["Atlantic", "Indian", "Arctic", "Pacific"], 3],
+      ["Who chairs a committee at a MUN?", ["The delegate", "The chair", "The secretary-general only", "The observer"], 1],
+      ["Which language is mainly used to style web pages?", ["CSS", "SQL", "C", "Java"], 0],
+      ["What is the chemical symbol for water?", ["O2", "H2O", "CO2", "HO"], 1]
+    ];
+    const CAP = { india: "New Delhi", france: "Paris", japan: "Tokyo", germany: "Berlin", italy: "Rome", spain: "Madrid", "united kingdom": "London", uk: "London", england: "London", usa: "Washington, D.C.", "united states": "Washington, D.C.", america: "Washington, D.C.", canada: "Ottawa", australia: "Canberra", china: "Beijing", russia: "Moscow", brazil: "Brasilia", "south korea": "Seoul", korea: "Seoul", singapore: "Singapore", uae: "Abu Dhabi", "united arab emirates": "Abu Dhabi", "saudi arabia": "Riyadh", egypt: "Cairo", turkey: "Ankara", indonesia: "Jakarta", thailand: "Bangkok", malaysia: "Kuala Lumpur", nepal: "Kathmandu", "sri lanka": "Sri Jayawardenepura Kotte", bangladesh: "Dhaka", pakistan: "Islamabad", "south africa": "Pretoria (executive), Cape Town (legislative), Bloemfontein (judicial)", nigeria: "Abuja", kenya: "Nairobi", mexico: "Mexico City", argentina: "Buenos Aires", switzerland: "Bern", netherlands: "Amsterdam", sweden: "Stockholm", norway: "Oslo", denmark: "Copenhagen", finland: "Helsinki", ireland: "Dublin", portugal: "Lisbon", greece: "Athens", "new zealand": "Wellington", kerala: "Thiruvananthapuram", maharashtra: "Mumbai", "tamil nadu": "Chennai", karnataka: "Bengaluru", delhi: "New Delhi" };
+    const DICT = [
+      [["large language model", "llm", "chatgpt", "gpt"], "A large language model (LLM) is an AI trained on huge amounts of text to predict the next word, which lets it write, summarise, translate and answer questions."],
+      [["neural network", "neural networks"], "A neural network is a model made of layers of connected nodes that learn patterns from data by adjusting numeric weights, loosely inspired by the brain."],
+      [["deep learning"], "Deep learning is machine learning with many-layered neural networks. It powers image recognition, speech recognition and modern language models."],
+      [["generative ai", "gen ai", "genai"], "Generative AI creates new content such as text, images, audio, code or video, learned from patterns in its training data."],
+      [["prompt engineering", "prompting", "what is a prompt"], "A prompt is the instruction you give an AI. Prompt engineering is writing clear, specific prompts with context, examples and the format you want."],
+      [["hallucination", "hallucinate"], "An AI hallucination is when a model states something false in a confident way. It is why important AI answers should be checked against reliable sources."],
+      [["agi", "artificial general intelligence"], "AGI, artificial general intelligence, is a hypothetical AI that can learn and perform any intellectual task a human can. Today's AI is narrow: very good at specific tasks."],
+      [["transformer", "transformers"], "A transformer is the neural network design behind most modern language models. It uses attention to weigh which words in a sentence matter most to each other."],
+      [["nlp", "natural language processing"], "Natural language processing (NLP) is the part of AI that lets computers understand, generate and translate human language."],
+      [["computer vision"], "Computer vision teaches machines to interpret images and video, for example detecting objects, reading text or recognising faces."],
+      [["bias in ai", "algorithmic bias", "ai bias", "fairness in ai"], "Algorithmic bias happens when an AI gives systematically unfair results, usually because its training data or design reflects existing inequalities. Audits and diverse data help reduce it."],
+      [["reinforcement learning"], "Reinforcement learning trains an agent by trial and error: it takes actions, gets rewards or penalties, and learns the strategy that earns the most reward."],
+      [["machine learning"], "Machine learning is a branch of AI where systems learn patterns from data instead of following hand-written rules."],
+      [["chatbot", "chat bot"], "A chatbot is a program that converses with people through text or voice. I'm a small rule-based one, while bigger chatbots use large language models."],
+      [["data science", "data scientist"], "Data science combines statistics, programming and domain knowledge to find insights and make predictions from data."],
+      [["big data"], "Big data means datasets so large or fast-moving that they need special tools to store and analyse. It is often described by volume, velocity and variety."],
+      [["cloud computing", "the cloud"], "Cloud computing means renting computing power, storage and software over the internet instead of owning servers. AWS, Azure and Google Cloud are the big providers."],
+      [["iot", "internet of things"], "The Internet of Things connects everyday devices such as sensors, meters and appliances to the internet so they can share data. IIoT is the industrial version."],
+      [["iiot", "industrial iot"], "IIoT, the Industrial Internet of Things, uses connected sensors and machines in factories, energy and transport to monitor and optimise operations. It is one of Abhav's listed domains."],
+      [["blockchain"], "A blockchain is a shared ledger where records are grouped in blocks linked by cryptography, making past entries very hard to change. Cryptocurrencies use it."],
+      [["cybersecurity", "cyber security"], "Cybersecurity is protecting systems and data from attacks. The basics: strong unique passwords, two-factor authentication, software updates and caution with links."],
+      [["what is an api", "api"], "An API, application programming interface, is a defined way for one piece of software to talk to another, like a waiter carrying orders between you and the kitchen."],
+      [["python"], "Python is a readable general-purpose programming language popular for data science, automation and AI. Abhav lists it among his tools."],
+      [["javascript"], "JavaScript is the programming language of the web. It runs in the browser to make pages interactive, and this whole site's behaviour is written in it."],
+      [["html"], "HTML is the markup language that gives a web page its structure: headings, paragraphs, links, images."],
+      [["css"], "CSS styles web pages: colours, layout, fonts and animation."],
+      [["github", "git"], "Git tracks changes to code over time, and GitHub hosts Git projects online so people can collaborate. This site is hosted with GitHub Pages."],
+      [["esp32"], "The ESP32 is a low-cost microcontroller with Wi-Fi and Bluetooth made by Espressif. Abhav used it in Flux Dock and his wireless power projects."],
+      [["mosfet"], "A MOSFET is a transistor used as an electronic switch or amplifier. In Abhav's projects, MOSFETs form the half-bridge that drives the charging coil."],
+      [["power electronics"], "Power electronics is the use of electronics to convert and control electrical power, such as AC to DC, boosting voltage or inverting back to AC."],
+      [["wireless charging", "wireless power transfer"], "Wireless power transfer sends energy without wires, usually through coupled coils. Resonant inductive coupling works best when both coils are tuned to the same frequency."],
+      [["electric vehicle", "ev charging", "evs"], "An electric vehicle runs on a battery and electric motor instead of a combustion engine. Charging can be wired or wireless, which is what Abhav's EV projects explore."],
+      [["solar energy", "solar power", "solar panel"], "Solar panels turn sunlight into electricity using photovoltaic cells. It is one of the fastest-growing and cheapest sources of renewable power."],
+      [["renewable energy", "renewables"], "Renewable energy comes from sources that replenish naturally, such as sun, wind, water and geothermal heat."],
+      [["circular economy"], "A circular economy keeps products and materials in use through reuse, repair and recycling, instead of the take-make-dispose model."],
+      [["carbon footprint"], "A carbon footprint is the total greenhouse gas emissions caused by a person, product or organisation, usually measured in tonnes of CO2 equivalent."],
+      [["net zero", "net-zero"], "Net zero means cutting greenhouse gas emissions as far as possible and balancing any remainder by removing the same amount from the atmosphere."],
+      [["sdg", "sdgs", "sustainable development goals"], "The UN Sustainable Development Goals are 17 global goals adopted in 2015, covering poverty, health, education, clean energy, climate action and more, targeted for 2030."],
+      [["csr", "corporate social responsibility"], "Corporate social responsibility (CSR) is a company's commitment to act ethically and contribute to society. In India, larger companies must spend a share of profits on CSR."],
+      [["stakeholder engagement", "stakeholder"], "Stakeholder engagement means involving the people affected by or able to influence a decision, such as customers, staff, regulators and communities."],
+      [["kpi", "kpis"], "A KPI, key performance indicator, is a measurable value showing how well you are reaching an objective."],
+      [["gdp"], "GDP, gross domestic product, is the total value of goods and services a country produces in a period. It is the most common measure of economic size."],
+      [["inflation"], "Inflation is the general rise in prices over time, which reduces what each unit of money can buy."],
+      [["democracy"], "Democracy is a system of government where power rests with the people, who choose leaders through free and fair elections."],
+      [["united nations", "what is the un"], "The United Nations is an international organisation founded in 1945 to maintain peace, protect human rights and promote cooperation. MUN simulates its committees."],
+      [["photosynthesis"], "Photosynthesis is how plants use sunlight, water and carbon dioxide to make sugar and release oxygen."],
+      [["gravity"], "Gravity is the force that attracts objects with mass toward each other. On Earth it accelerates things at about 9.8 metres per second squared."],
+      [["speed of light"], "The speed of light in a vacuum is about 299,792 kilometres per second."],
+      [["black hole"], "A black hole is a region of space where gravity is so strong that nothing, not even light, can escape once it crosses the event horizon."],
+      [["big bang"], "The Big Bang is the leading scientific theory that the universe began about 13.8 billion years ago from an extremely hot, dense state and has been expanding since."],
+      [["dna"], "DNA is the molecule that carries genetic instructions in living things, shaped like a double helix and written in four bases: A, T, C and G."],
+      [["how many planets", "planets in the solar system"], "There are eight planets: Mercury, Venus, Earth, Mars, Jupiter, Saturn, Uranus and Neptune."],
+      [["boiling point of water"], "Water boils at 100 degrees Celsius (212 Fahrenheit) at sea level."],
+      [["largest ocean"], "The Pacific Ocean is the largest, covering about a third of the planet's surface."],
+      [["tallest mountain", "highest mountain", "mount everest"], "Mount Everest is the highest mountain above sea level at about 8,849 metres."],
+      [["longest river"], "The Nile and the Amazon are the two contenders for longest river, at roughly 6,400 to 6,650 kilometres, and sources differ on which is longer."],
+      [["how many continents"], "There are seven continents: Asia, Africa, North America, South America, Antarctica, Europe and Australia/Oceania."],
+      [["national animal of india"], "The national animal of India is the Bengal tiger."],
+      [["currency of india", "indian currency"], "India's currency is the Indian rupee (INR)."],
+      [["independence day"], "India celebrates Independence Day on 15 August, marking independence from British rule in 1947."],
+      [["republic day"], "India celebrates Republic Day on 26 January, marking the day the Constitution came into effect in 1950."],
+      [["onam"], "Onam is Kerala's harvest festival, celebrated with flower carpets (pookalam), the Onasadya feast, boat races and Kathakali."],
+      [["kerala"], "Kerala is a state on India's south-west coast, known for backwaters, high literacy and Malayalam culture. Abhav is from Thiruvananthapuram, its capital."],
+      [["time management", "productivity"], "Simple productivity basics: pick the top three tasks for the day, block focused time, switch off notifications, and review at the end of the day."],
+      [["public speaking"], "Public speaking tips: know your first and last lines, speak slower than feels natural, pause, and focus on one clear message."],
+      [["study tips", "how to study"], "Study tips: short focused sessions with breaks, practise recalling instead of rereading, space your revision over days, and sleep well."],
+      [["healthy habits", "stay healthy"], "Healthy basics: sleep 7 to 8 hours, move daily, drink water, eat mostly whole foods and take screen breaks."],
+      [["meditation", "mindfulness"], "A simple start to mindfulness: sit comfortably, breathe slowly for two minutes and gently bring your attention back each time it wanders."]
+    ];
+    DICT.forEach(([ks, t]) => KB.push({ k: [new RegExp("\\b(" + ks.map((s) => s.replace(/[-/\\^$*+?.()|[\]{}]/g, "\\$&")).join("|") + ")\\b")], t, n: DEFAULT }));
+
+    // ---- Maths ----
+    const FN = { sqrt: Math.sqrt, cbrt: Math.cbrt, sin: (a) => Math.sin(a * Math.PI / 180), cos: (a) => Math.cos(a * Math.PI / 180), tan: (a) => Math.tan(a * Math.PI / 180), log: Math.log10, ln: Math.log, abs: Math.abs, round: Math.round, floor: Math.floor, ceil: Math.ceil, exp: Math.exp };
+    const CONST = { pi: Math.PI, e: Math.E };
+    const fmt = (v) => (Number.isInteger(v) ? String(v) : String(Math.round(v * 1e8) / 1e8));
+    // Safe expression evaluator (recursive descent). Supports + - * / ^ % ( ) functions, constants and variable x.
+    const evalExpr = (src, xv) => {
+      let s = src.toLowerCase().replace(/\u00d7/g, "*").replace(/\u00f7/g, "/").replace(/\*\*/g, "^").replace(/(\d),(?=\d{3}\b)/g, "$1").replace(/(\d)\s*x\s*(?=[\d(])/g, "$1*").replace(/(\d|\))\s*(?=x\b|[a-z(])/g, (m, a, off, str) => (/^[a-z]/.test(str.slice(off + m.length)) && !/^(x|pi|e|sqrt|cbrt|sin|cos|tan|log|ln|abs|round|floor|ceil|exp)/.test(str.slice(off + m.length)) ? m : a + "*")).replace(/(\d+(?:\.\d+)?)\s*%/g, "($1/100)");
+      let i = 0;
+      const ws = () => { while (s[i] === " ") i++; };
+      const num = () => { ws(); const m = s.slice(i).match(/^\d*\.?\d+/); if (!m) throw 0; i += m[0].length; return parseFloat(m[0]); };
+      const prim = () => {
+        ws();
+        if (s[i] === "(") { i++; const v = add(); ws(); if (s[i] !== ")") throw 0; i++; return v; }
+        if (s[i] === "-") { i++; return -pow(); }
+        if (s[i] === "+") { i++; return pow(); }
+        const id = s.slice(i).match(/^[a-z]+/);
+        if (id) {
+          const n = id[0]; i += n.length;
+          if (n === "x") { if (xv === undefined) throw 0; return xv; }
+          if (n in CONST) return CONST[n];
+          if (n in FN) { ws(); if (s[i] !== "(") throw 0; i++; const v = add(); ws(); if (s[i] !== ")") throw 0; i++; return FN[n](v); }
+          throw 0;
+        }
+        return num();
+      };
+      const fact = () => { let v = prim(); ws(); while (s[i] === "!") { i++; if (v < 0 || v > 170 || v !== Math.floor(v)) throw 0; let r = 1; for (let k = 2; k <= v; k++) r *= k; v = r; ws(); } return v; };
+      const pow = () => { const b = fact(); ws(); if (s[i] === "^") { i++; return Math.pow(b, pow()); } return b; };
+      const mul = () => { let v = pow(); for (;;) { ws(); if (s[i] === "*") { i++; v *= pow(); } else if (s[i] === "/") { i++; v /= pow(); } else if (s[i] === "%") { i++; v %= pow(); } else return v; } };
+      const add = () => { let v = mul(); for (;;) { ws(); if (s[i] === "+") { i++; v += mul(); } else if (s[i] === "-") { i++; v -= mul(); } else return v; } };
+      const r = add(); ws(); if (i < s.length) throw 0; return r;
+    };
+    const gcd = (a, b) => (b ? gcd(b, a % b) : Math.abs(a));
+    const isPrime = (n) => { if (n < 2 || n !== Math.floor(n)) return false; for (let k = 2; k * k <= n; k++) if (n % k === 0) return false; return true; };
+    const numsIn = (q) => (q.match(/-?\d+(?:\.\d+)?/g) || []).map(Number);
+    const solveEq = (q) => {
+      const m = q.replace(/^(solve|find x|find the value of x|what is x)( for)?[: ]*/, "").match(/^(.+?)=(.+)$/); if (!m || !/x/.test(m[0])) return null;
+      const f = (x) => evalExpr(m[1], x) - evalExpr(m[2], x);
+      const f0 = f(0), f1 = f(1), f2 = f(2), f3 = f(3), c = f0, a = (f2 - 2 * f1 + f0) / 2, b = f1 - f0 - a;
+      if (Math.abs(f3 - (a * 9 + b * 3 + c)) > 1e-6) return "That's beyond what I can solve here. I handle equations up to x squared.";
+      if (Math.abs(a) < 1e-9) { if (Math.abs(b) < 1e-9) return Math.abs(c) < 1e-9 ? "Every value of x works." : "No solution."; return "x = " + fmt(-c / b); }
+      const d = b * b - 4 * a * c;
+      if (d < 0) return "No real solutions (the discriminant is " + fmt(d) + ").";
+      if (Math.abs(d) < 1e-9) return "x = " + fmt(-b / (2 * a)) + " (a repeated root)";
+      return "x = " + fmt((-b + Math.sqrt(d)) / (2 * a)) + " or x = " + fmt((-b - Math.sqrt(d)) / (2 * a));
+    };
+    const UNITS = [[/(km|kilometres?|kilometers?)/, /(mi|miles?)/, 0.621371], [/(kg|kilograms?)/, /(lbs?|pounds?)/, 2.20462], [/(m|metres?|meters?)/, /(ft|feet|foot)/, 3.28084], [/(cm|centimet\w+)/, /(in|inch|inches)/, 0.393701], [/(l|litres?|liters?)/, /(gal|gallons?)/, 0.264172], [/(g|grams?)/, /(oz|ounces?)/, 0.035274]];
+    const convert = (q) => {
+      const m = q.match(/(-?\d+(?:\.\d+)?)\s*(?:degrees?\s*)?([a-z]+)\s*(?:to|in|into)\s*([a-z]+)/); if (!m) return null;
+      const v = parseFloat(m[1]), a = m[2], b = m[3];
+      if (/^(c|celsius|centigrade)$/.test(a) && /^(f|fahrenheit)$/.test(b)) return fmt(v) + " C = " + fmt(v * 9 / 5 + 32) + " F";
+      if (/^(f|fahrenheit)$/.test(a) && /^(c|celsius|centigrade)$/.test(b)) return fmt(v) + " F = " + fmt((v - 32) * 5 / 9) + " C";
+      if (/^(c|celsius)$/.test(a) && /^(k|kelvin)$/.test(b)) return fmt(v) + " C = " + fmt(v + 273.15) + " K";
+      for (const [u1, u2, f] of UNITS) {
+        if (u1.test(a) && new RegExp("^" + u2.source + "$").test(b) && new RegExp("^" + u1.source + "$").test(a)) return fmt(v) + " " + a + " = " + fmt(v * f) + " " + b;
+        if (u2.test(a) && new RegExp("^" + u2.source + "$").test(a) && new RegExp("^" + u1.source + "$").test(b)) return fmt(v) + " " + a + " = " + fmt(v / f) + " " + b;
+      }
+      return null;
+    };
+    const maths = (raw, q) => {
+      const t = raw.toLowerCase().trim().replace(/[?]+$/, "");
+      let m;
+      if ((m = t.match(/^(?:what(?:'s| is)\s+)?(\d+(?:\.\d+)?)\s*%\s*of\s*(\d+(?:\.\d+)?)$/)) || (m = t.match(/(\d+(?:\.\d+)?)\s*(?:percent|per cent)\s*of\s*(\d+(?:\.\d+)?)/))) return m[1] + "% of " + m[2] + " = " + fmt(m[1] * m[2] / 100);
+      if ((m = t.match(/what (?:percent|percentage|%) (?:is|of)\s*(\d+(?:\.\d+)?)\s*(?:of|in|out of)\s*(\d+(?:\.\d+)?)/))) return m[1] + " is " + fmt(m[1] / m[2] * 100) + "% of " + m[2];
+      if ((m = t.match(/(?:percent|percentage)\w*\s*(?:change|increase|decrease)\s*(?:from)?\s*(-?\d+(?:\.\d+)?)\s*to\s*(-?\d+(?:\.\d+)?)/))) return "That is a " + fmt((m[2] - m[1]) / Math.abs(m[1]) * 100) + "% change.";
+      if ((m = t.match(/(?:square root|sqrt|root)\s*(?:of)?\s*(\d+(?:\.\d+)?)/))) return "The square root of " + m[1] + " is " + fmt(Math.sqrt(+m[1])) + ".";
+      if ((m = t.match(/cube root\s*(?:of)?\s*(-?\d+(?:\.\d+)?)/))) return "The cube root of " + m[1] + " is " + fmt(Math.cbrt(+m[1])) + ".";
+      if ((m = t.match(/(-?\d+(?:\.\d+)?)\s*(squared|cubed)/))) return m[1] + " " + m[2] + " = " + fmt(Math.pow(+m[1], m[2] === "squared" ? 2 : 3));
+      if ((m = t.match(/(-?\d+(?:\.\d+)?)\s*(?:to the power(?: of)?|raised to)\s*(-?\d+(?:\.\d+)?)/))) return m[1] + "^" + m[2] + " = " + fmt(Math.pow(+m[1], +m[2]));
+      if ((m = t.match(/factorial\s*(?:of)?\s*(\d+)/))) { const n = +m[1]; if (n > 170) return "That's too large for me."; let r = 1; for (let k = 2; k <= n; k++) r *= k; return n + "! = " + fmt(r); }
+      if ((m = t.match(/(?:is|check)\s*(\d+)\s*(?:a\s*)?prime/))) return m[1] + (isPrime(+m[1]) ? " is a prime number." : " is not a prime number.");
+      if ((m = t.match(/(even|odd)\s*or\s*(even|odd)\s*(?:is\s*)?(\d+)|is\s*(\d+)\s*(even|odd)/))) { const n = +(m[3] || m[4]); return n + " is " + (n % 2 ? "odd" : "even") + "."; }
+      if ((m = t.match(/(gcd|hcf|lcm)\s*(?:of)?\s*(\d+)\s*(?:and|,)\s*(\d+)/))) { const a = +m[2], b = +m[3], g = gcd(a, b); return m[1].toUpperCase() + " of " + a + " and " + b + " = " + (m[1] === "lcm" ? fmt(a / g * b) : g); }
+      if ((m = t.match(/(average|mean|sum|total|median)\s*(?:of)?\s*([\d.,\s\-and]+)$/))) { const n = numsIn(m[2]); if (n.length) { const sum = n.reduce((a, b) => a + b, 0); if (m[1] === "median") { const s = n.slice().sort((a, b) => a - b), h = s.length >> 1; return "Median = " + fmt(s.length % 2 ? s[h] : (s[h - 1] + s[h]) / 2); } return (/average|mean/.test(m[1]) ? "Average = " + fmt(sum / n.length) : "Sum = " + fmt(sum)); } }
+      if ((m = t.match(/fibonacci\s*(?:number|of|sequence)?\s*(?:up to|of|for)?\s*(\d+)/))) { const n = Math.min(40, +m[1]); const a = [0, 1]; while (a.length < n) a.push(a[a.length - 1] + a[a.length - 2]); return "The first " + n + " Fibonacci numbers: " + a.slice(0, n).join(", "); }
+      if ((m = t.match(/(?:binary|base 2)\s*(?:of|for)?\s*(\d+)/))) return m[1] + " in binary is " + (+m[1]).toString(2);
+      if ((m = t.match(/(?:hex|hexadecimal)\s*(?:of|for)?\s*(\d+)/))) return m[1] + " in hexadecimal is " + (+m[1]).toString(16).toUpperCase();
+      if ((m = t.match(/(?:decimal of|convert)\s*([01]{2,})\s*(?:binary|from binary|to decimal)/)) || (m = t.match(/binary\s*([01]{2,})\s*to decimal/))) return m[1] + " in decimal is " + parseInt(m[1], 2);
+      if ((m = t.match(/(\d+(?:\.\d+)?)\s*(?:tip|gst|tax|vat)\s*(?:on)?\s*(\d+(?:\.\d+)?)/))) return m[1] + "% on " + m[2] + " is " + fmt(m[1] * m[2] / 100) + ", total " + fmt(+m[2] * (1 + m[1] / 100));
+      if ((m = t.match(/simple interest.*?(\d+(?:\.\d+)?).*?(\d+(?:\.\d+)?)\s*%?.*?(\d+(?:\.\d+)?)/))) return "Simple interest = P x R x T / 100 = " + fmt(m[1] * m[2] * m[3] / 100) + " (principal " + m[1] + ", rate " + m[2] + "%, time " + m[3] + " years).";
+      if ((m = t.match(/(?:area of (?:a )?circle|circle area).*?(\d+(?:\.\d+)?)/))) return "Area of a circle with radius " + m[1] + " = " + fmt(Math.PI * m[1] * m[1]);
+      if ((m = t.match(/(?:area of (?:a )?(?:rectangle)).*?(\d+(?:\.\d+)?).*?(\d+(?:\.\d+)?)/))) return "Area = " + fmt(m[1] * m[2]);
+      if ((m = t.match(/(?:area of (?:a )?triangle).*?(\d+(?:\.\d+)?).*?(\d+(?:\.\d+)?)/))) return "Area = 1/2 x base x height = " + fmt(m[1] * m[2] / 2);
+      const cv = convert(t); if (cv) return cv;
+      if (/^(solve|find x)|x.*=|=.*x/.test(t) && /=/.test(t)) { try { const r = solveEq(t); if (r) return r; } catch (e) {} }
+      const ex = t.replace(/^(what(?:'s| is)|calculate|calc|compute|evaluate|solve|find|simplify|how much is|whats)\s*/, "").replace(/\s*(=|equals)\s*\??$/, "").trim();
+      if (ex && /\d/.test(ex) && /[+\-*/^%!\u00d7\u00f7]|\bx\b|sqrt|sin|cos|tan|log|ln\b|\bpi\b|abs|round|floor|ceil|exp/.test(ex) && /^[\d\s+\-*/^%!().,\u00d7\u00f7a-z]+$/.test(ex)) { try { const v = evalExpr(ex); if (isFinite(v)) return ex + " = " + fmt(v); } catch (e) {} }
+      return null;
+    };
+
+    // ---- State: name, quiz, riddle, game ----
+    let userName = ""; try { userName = localStorage.getItem("aura-name") || ""; } catch (e) {}
+    let quiz = null, riddle = null, lastJoke = false;
+    const MORE = ["Another joke", "Fun fact", "Quiz me", "Riddle"];
+    const quizAsk = () => { const q = quiz.qs[quiz.i]; return { t: "Question " + (quiz.i + 1) + " of " + quiz.qs.length + ": " + q[0] + "\n" + q[1].map((o, k) => "ABCD"[k] + ") " + o).join("\n"), n: ["A", "B", "C", "D", "Stop quiz"] }; };
+    const SECT = { projects: "#work", project: "#work", work: "#work", "global work": "#global", global: "#global", map: "#global", experience: "#path", path: "#path", skills: "#skills", contact: "#contact", about: "#story", story: "#story", aura: "#aura", home: "#hero", top: "#hero", hero: "#hero" };
+    const BTN = (id) => { const b = document.getElementById(id); if (b) b.click(); return b; };
+    const ext = (raw, q) => {
+      const t = raw.toLowerCase().trim();
+      let m;
+      // quiz in progress
+      if (quiz) {
+        if (/^(stop|quit|exit|end)( quiz)?$/.test(t) || /stop quiz/.test(t)) { const s = quiz.s, n = quiz.i; quiz = null; return { t: "Quiz stopped. You scored " + s + " out of " + n + " so far. Come back any time.", n: MORE }; }
+        const cur = quiz.qs[quiz.i]; let pick = -1;
+        const lm = t.match(/^(?:option\s*)?([a-d])\)?\.?$/); if (lm) pick = "abcd".indexOf(lm[1]); else cur[1].forEach((o, k) => { if (t === o.toLowerCase()) pick = k; });
+        if (pick < 0) return { t: "Please answer with A, B, C or D (or type stop quiz).", n: ["A", "B", "C", "D", "Stop quiz"] };
+        const ok = pick === cur[2]; if (ok) quiz.s++; const pre = ok ? "Correct! " : "Not quite. The answer is " + "ABCD"[cur[2]] + ") " + cur[1][cur[2]] + ". "; quiz.i++;
+        if (quiz.i >= quiz.qs.length) { const s = quiz.s, n = quiz.qs.length; quiz = null; return { t: pre + "\nQuiz complete! You scored " + s + " out of " + n + ". " + (s === n ? "Perfect score!" : s >= n / 2 ? "Nicely done." : "Keep practising, then try again."), n: ["Quiz me", "Another joke", "Fun fact"] }; }
+        const a = quizAsk(); a.t = pre + "\n" + a.t; return a;
+      }
+      // riddle answer
+      if (riddle) {
+        if (/^(i give up|give up|answer|reveal|show answer|tell me)$/.test(t)) { const a = riddle[2]; riddle = null; return { t: "The answer: " + a, n: ["Another riddle", "Another joke", "Fun fact"] }; }
+        if (t.indexOf(riddle[1]) >= 0) { riddle = null; return { t: "Correct! Nicely solved.", n: ["Another riddle", "Another joke", "Quiz me"] }; }
+        if (!/riddle|joke|quiz|fun fact|math|\d/.test(t) && t.split(" ").length < 5) return { t: "Not quite. Try again, or type \"give up\" to see the answer.", n: ["Give up"] };
+        riddle = null;
+      }
+      if ((m = t.match(/\bmy name is ([a-z][a-z' -]{0,20})$/)) || (m = t.match(/^(?:i am|i'm|call me)\s+([a-z][a-z' -]{0,20})$/))) { userName = m[1].trim().replace(/\b\w/g, (c) => c.toUpperCase()); try { localStorage.setItem("aura-name", userName); } catch (e) {} return { t: "Nice to meet you, " + userName + "! I'll remember your name on this device.", n: DEFAULT }; }
+      if (/\b(what('s| is) my name|do you know my name|who am i)\b/.test(t)) return { t: userName ? "Your name is " + userName + "." : "I don't know yet. Tell me with: my name is ...", n: DEFAULT };
+      if (/\b(forget (my name|me)|reset memory|forget everything)\b/.test(t)) { userName = ""; learned = []; try { localStorage.removeItem("aura-name"); localStorage.removeItem("aura-learned"); } catch (e) {} return { t: "Done. I've cleared everything I remembered on this device.", n: DEFAULT }; }
+      // jokes, facts, quotes, riddles, quiz
+      if (/\b(joke|jokes|make me laugh|funny|another one|one more|next one|haha|lol)\b/.test(t) && !/\b(riddle|fact|quote)\b/.test(t)) { if (/\b(another one|one more|next one)\b/.test(t) && !lastJoke) { /* fall through to generic */ } else { lastJoke = true; return { t: nextJoke(), n: ["Another joke", "Fun fact", "Riddle", "Quiz me"] }; } }
+      lastJoke = false;
+      if (/\bfun fact|random fact|tell me a fact|did you know|interesting fact|another fact\b/.test(t)) return { t: pickR(FACTS), n: ["Another fun fact", "Another joke", "Quiz me"] };
+      if (/\bquote|inspire me|inspiration|motivat/.test(t)) return { t: pickR(QUOTES), n: ["Another quote", "Another joke", "Fun fact"] };
+      if (/\briddle/.test(t)) { riddle = pickR(RIDDLES); return { t: riddle[0], n: ["Give up"] }; }
+      if (/\b(quiz|trivia|test me)\b/.test(t)) { quiz = { qs: shuffle(QUIZ).slice(0, 5), i: 0, s: 0 }; const a = quizAsk(); a.t = "Let's play! Five questions.\n" + a.t; return a; }
+      // games and randomness
+      if (/\b(flip|toss)\b.*\bcoin\b|\bcoin (flip|toss)\b|\bheads or tails\b/.test(t)) return { t: "I flipped a coin: " + (Math.random() < 0.5 ? "Heads." : "Tails."), n: ["Flip again", "Roll a dice", "Another joke"] };
+      if ((m = t.match(/\b(?:roll|throw)\b.*\b(?:a |an )?(?:dice|die)\b(?:.*?(\d+) sided)?/)) || /\bdice roll\b/.test(t)) { const s = m && m[1] ? +m[1] : 6; return { t: "I rolled a " + s + "-sided dice: " + (1 + Math.floor(Math.random() * s)) + ".", n: ["Roll again", "Flip a coin", "Another joke"] }; }
+      if ((m = t.match(/random number(?:.*?(?:between|from)\s*(-?\d+)\s*(?:and|to|-)\s*(-?\d+))?/)) || (m = t.match(/pick a number(?:.*?(?:between|from)\s*(-?\d+)\s*(?:and|to|-)\s*(-?\d+))?/))) { let a = m[1] !== undefined ? +m[1] : 1, b = m[2] !== undefined ? +m[2] : 100; if (a > b) [a, b] = [b, a]; return { t: "Your random number between " + a + " and " + b + " is " + (a + Math.floor(Math.random() * (b - a + 1))) + ".", n: ["Another number", "Roll a dice", "Flip a coin"] }; }
+      if (/\b(magic 8|8 ball|eight ball|should i|will i|am i going to)\b/.test(t)) return { t: pickR(["It is certain.", "Without a doubt.", "Yes, definitely.", "Most likely.", "Ask again later.", "Cannot predict now.", "Don't count on it.", "My sources say no.", "Very doubtful.", "Signs point to yes."]), n: ["Ask again", "Another joke", "Fun fact"] };
+      if (/\b(rock paper scissors|rps)\b/.test(t) && !/^(rock|paper|scissors)$/.test(t)) return { t: "Let's play! Type rock, paper or scissors.", n: ["Rock", "Paper", "Scissors"] };
+      if (/^(rock|paper|scissors)$/.test(t)) { const mine = pickR(["rock", "paper", "scissors"]), beats = { rock: "scissors", paper: "rock", scissors: "paper" }; return { t: "I chose " + mine + ". " + (mine === t ? "It's a draw!" : beats[t] === mine ? "You win!" : "I win!"), n: ["Rock", "Paper", "Scissors"] }; }
+      // text tools
+      if ((m = raw.match(/^(?:reverse|backwards)\s*(?:the (?:word|text|string))?[: ]+(.+)$/i))) return { t: m[1].split("").reverse().join(""), n: DEFAULT };
+      if ((m = raw.match(/^(uppercase|upper case|lowercase|lower case|capitalise|capitalize)[: ]+(.+)$/i))) { const k = m[1].toLowerCase(), s = m[2]; return { t: /^upper/.test(k) ? s.toUpperCase() : /^lower/.test(k) ? s.toLowerCase() : s.replace(/\b\w/g, (c) => c.toUpperCase()), n: DEFAULT }; }
+      if ((m = raw.match(/^(?:is\s+)?(.+?)\s+(?:a )?palindrome\??$/i))) { const s = m[1].toLowerCase().replace(/[^a-z0-9]/g, ""); if (s) return { t: "\"" + m[1] + "\" " + (s === s.split("").reverse().join("") ? "is" : "is not") + " a palindrome.", n: DEFAULT }; }
+      if ((m = raw.match(/^count (words|letters|characters|vowels)(?: in)?[: ]+(.+)$/i))) { const s = m[2], k = m[1].toLowerCase(); return { t: k === "words" ? s.trim().split(/\s+/).length + " words." : k === "vowels" ? (s.match(/[aeiou]/gi) || []).length + " vowels." : k === "letters" ? (s.match(/[a-z]/gi) || []).length + " letters." : s.length + " characters.", n: DEFAULT }; }
+      // dates and time
+      if (/\b(days? (until|till|to|left)|countdown)\b/.test(t)) {
+        const now = new Date(), y = now.getFullYear(), D = (mo, d) => { let x = new Date(y, mo, d); if (x < new Date(y, now.getMonth(), now.getDate())) x = new Date(y + 1, mo, d); return x; };
+        const ev = /christmas/.test(t) ? ["Christmas", D(11, 25)] : /new year/.test(t) ? ["New Year", new Date(y + 1, 0, 1)] : /independence/.test(t) ? ["Independence Day", D(7, 15)] : /republic/.test(t) ? ["Republic Day", D(0, 26)] : /valentine/.test(t) ? ["Valentine's Day", D(1, 14)] : /gandhi|2 october/.test(t) ? ["Gandhi Jayanti", D(9, 2)] : null;
+        if (ev) { const d = Math.ceil((ev[1] - new Date(y, now.getMonth(), now.getDate())) / 864e5); return { t: d === 0 ? "It's " + ev[0] + " today!" : d + " day" + (d === 1 ? "" : "s") + " until " + ev[0] + ".", n: DEFAULT }; }
+      }
+      if ((m = t.match(/what day (?:is|was|will be)\s*(?:it on)?\s*(.+)$/)) && !/today|tomorrow/.test(m[1])) { const d = new Date(m[1].replace(/(\d+)(st|nd|rd|th)/, "$1")); if (!isNaN(d)) return { t: d.toLocaleDateString([], { day: "numeric", month: "long", year: "numeric" }) + " is a " + d.toLocaleDateString([], { weekday: "long" }) + ".", n: DEFAULT }; }
+      if (/\btomorrow\b/.test(t) && /\b(date|day|what)\b/.test(t)) { const d = new Date(Date.now() + 864e5); return { t: "Tomorrow is " + d.toLocaleDateString([], { weekday: "long", day: "numeric", month: "long", year: "numeric" }) + ".", n: DEFAULT }; }
+      if (/\b(what('s| is) the (day|month|year)|which (day|month|year)|current (day|month|year))\b/.test(t)) { const d = new Date(); return { t: "It's " + (/year/.test(t) ? d.getFullYear() : /month/.test(t) ? d.toLocaleDateString([], { month: "long" }) : d.toLocaleDateString([], { weekday: "long" })) + ".", n: DEFAULT }; }
+      if (/\b(good )?(morning|afternoon|evening|night)\b/.test(t) && t.split(" ").length < 4 && /^(good|gm|gn)/.test(t)) { const h = new Date().getHours(); return { t: (h < 12 ? "Good morning" : h < 17 ? "Good afternoon" : "Good evening") + (userName ? ", " + userName : "") + "! How can I help?", n: DEFAULT }; }
+      // timers
+      if ((m = t.match(/(?:set|start)?\s*(?:a )?(?:timer|reminder|alarm)\s*(?:for|in)?\s*(\d+(?:\.\d+)?)\s*(second|sec|s|minute|min|m|hour|hr|h)/)) || (m = t.match(/remind me in\s*(\d+(?:\.\d+)?)\s*(second|sec|s|minute|min|m|hour|hr|h)/))) {
+        const v = +m[1], u = m[2][0], ms = v * (u === "h" ? 3600 : u === "m" ? 60 : 1) * 1000;
+        if (ms > 3600e3 * 2) return { t: "I can only keep timers up to 2 hours, and only while this page stays open.", n: DEFAULT };
+        const nm = m[2][0] === "h" ? "hour" : m[2][0] === "m" ? "minute" : "second";
+        return { t: "Timer set for " + v + " " + nm + (v === 1 ? "" : "s") + ". I'll tell you when it's done, as long as this page stays open.", n: DEFAULT, run: () => setTimeout(() => { add("fri-b", "Time's up! Your " + v + " " + nm + (v === 1 ? "" : "s") + " timer has finished."); setPose("wave", 2400); if (!open) { nudge.textContent = "Your timer is done!"; nudge.classList.add("on"); setTimeout(() => { nudge.classList.remove("on"); nudge.textContent = "Hi, I'm Aura, Abhav's personal AI assistant!"; }, 6000); } down(); }, ms) };
+      }
+      // site controls
+      if (/\b(dark mode|go dark|night mode|light mode|go light|day mode|switch theme|toggle theme|change theme)\b/.test(t)) { const dk = document.documentElement.getAttribute("data-th") === "dark", want = /dark|night/.test(t) ? true : /light|day/.test(t) ? false : !dk; if (want !== dk) BTN("thm"); return { t: want ? "Dark mode is on." : "Light mode is on.", n: DEFAULT }; }
+      if (/\b(sound|music|audio)\b/.test(t) && /\b(on|off|toggle|play|stop|mute|unmute|enable|disable)\b/.test(t)) { const s = document.getElementById("snd"), on = s && s.getAttribute("aria-pressed") === "true", want = /\b(off|stop|mute|disable)\b/.test(t) && !/unmute/.test(t) ? false : /\b(on|play|unmute|enable)\b/.test(t) ? true : !on; if (s && want !== on) s.click(); return { t: want ? "Sound is on." : "Sound is off.", n: DEFAULT }; }
+      if (/\b(scroll (to )?(the )?top|back to top|go to top|take me (to the )?top)\b/.test(t)) { goHash("#hero") || scrollTo({ top: 0, behavior: "smooth" }); return { t: "Taking you back to the top.", n: DEFAULT }; }
+      if ((m = t.match(/\b(?:go to|take me to|show me|open|jump to|scroll to|navigate to)\s+(?:the\s+)?(?:abhav'?s?\s+)?([a-z ]+?)(?: section| page)?$/)) && SECT[m[1].trim()]) { const id = SECT[m[1].trim()]; return { t: "Taking you to " + m[1].trim() + ".", b: [B("Go there", id)], n: DEFAULT, run: () => setTimeout(() => { if (matchMedia("(max-width:720px)").matches) toggle(false); goHash(id); }, 500) }; }
+      if ((m = t.match(/\b(?:open|show|link to|take me to)\s+(?:his |abhav'?s? )?(linkedin|github|instagram|medium|whatsapp|email)\b/))) { const L = { linkedin: "https://www.linkedin.com/in/abhavnair", github: "https://github.com/abhavnair", instagram: "https://instagram.com/abhavnair", medium: "https://medium.com/@abhavnairofficial", whatsapp: "https://api.whatsapp.com/send/?phone=919074044693&text=Hi+Abhav%2C+Let%E2%80%99s+Connect%21&type=phone_number&app_absent=0", email: MAIL }; return { t: "Here's the " + m[1] + " link.", b: [U("Open " + m[1], L[m[1]])], n: DEFAULT }; }
+      if (/\b(whatsapp|message abhav|dm abhav|talk to abhav|chat with abhav|connect with abhav)\b/.test(t)) return { t: "You can message Abhav directly on WhatsApp.", b: [U("Open WhatsApp", "https://api.whatsapp.com/send/?phone=919074044693&text=Hi+Abhav%2C+Let%E2%80%99s+Connect%21&type=phone_number&app_absent=0")], n: DEFAULT };
+      if (/\b(project )?anchor\b|\bimpact challenge\b|\bconnected\b/.test(t) && /anchor|connected|impact/.test(t)) return { t: "Project ANCHOR is a volunteer-retention strategy built for ConnectEd at the HPAIR Harvard Youth Leadership Summit 2026. Its core idea, the Anchor Fellowship, turns a pause into a role change instead of an exit, with Anchor Pairs, trigger-based interventions, an Impact Passport, Anchor Buddy and a Co-Pilot Track, all within a $0 budget.", b: [B("See project", "#work"), U("View strategy", "Project-ANCHOR.pdf")], n: DEFAULT };
+      // help, small talk, utilities
+      if (/^(help|commands|menu|what can i ask|features|what can you do|abilities)\??$/.test(t) || /\b(your (features|commands|abilities)|what can you do)\b/.test(t)) return { t: "Here's what I can do:\n- Abhav: projects, experience, skills, contact\n- Maths: arithmetic, percentages, roots, equations (solve x + 5 = 12), conversions\n- Fun: 30 jokes, riddles, fun facts, quotes, a quiz, rock-paper-scissors, coin and dice\n- Knowledge: AI, tech, sustainability, science, capitals, India\n- Tools: timers, dates, countdowns, text tools\n- Site: dark mode, sound, jump to any section\n- Memory: tell me your name, or teach me with \"teach: question = answer\".", b: [B("Meet Aura", "#aura")], n: ["Tell me a joke", "Quiz me", "Solve x + 5 = 12", "Set a timer for 30 seconds"] };
+      if (/\b(i'?m bored|im bored|bored)\b/.test(t)) return { t: "Let's fix that! I can tell you a joke, quiz you, play rock-paper-scissors or share a riddle. What sounds good?", n: ["Tell me a joke", "Quiz me", "Riddle", "Rock paper scissors"] };
+      if (/\b(clear|reset) (the )?chat\b|\bclear screen\b/.test(t)) return { t: "Chat cleared.", n: DEFAULT, run: () => setTimeout(() => { msgs.querySelectorAll(".fri-u,.fri-b").forEach((e, k, a) => { if (k < a.length - 1) e.remove(); }); }, 0) };
+      if (/\b(who (made|built|created|designed) you|your (creator|developer|maker))\b/.test(t)) return { t: "Abhav Rajit Nair built me and this website. I'm his personal AI assistant, written in plain JavaScript and living in your browser.", n: DEFAULT };
+      if (/\b(i love you|love you|you'?re (great|amazing|awesome|cute|smart)|good bot|well done)\b/.test(t)) return { t: "Aww, thank you! That made my antenna glow.", n: DEFAULT };
+      if (/\b(are you (real|alive|human|sentient)|do you (have )?feelings)\b/.test(t)) return { t: "I'm a small, rule-based assistant, so I don't have feelings, but I do try my best to be helpful.", n: DEFAULT };
+      if (/\b(how old are you|your age|when were you (made|born|created))\b/.test(t)) return { t: "I was born the day Abhav published this site, so I'm quite new.", n: DEFAULT };
+      if (/\b(where do you live|where are you from)\b/.test(t)) return { t: "I live in the bottom-left corner of this website, and I fly around now and then.", n: DEFAULT };
+      if (/\bsing\b/.test(t)) return { t: "La la la, beep boop bop. I'm better at facts than music.", n: DEFAULT };
+      if (/\b(language|languages) (do you|can you)\b/.test(t)) return { t: "I answer in English. Abhav speaks English, Malayalam, German, French, Spanish and some Arabic.", n: DEFAULT };
+      if (/\b(translate|how do you say)\b.*\b(hello|hi)\b/.test(t)) return { t: "Hello in other languages: Hola (Spanish), Bonjour (French), Hallo (German), Namaste (Hindi), Namaskaram (Malayalam), Marhaba (Arabic).", n: DEFAULT };
+      if (/\b(thank you|thanks|thx)\b/.test(t)) return { t: pickR(["You're welcome!", "Happy to help!", "Anytime!"]) + (userName ? " " + userName + "," : "") + " ask me anything else.", n: DEFAULT };
+      if ((m = t.match(/capital (?:city )?of (?:the )?([a-z ]+?)\??$/))) { const c = CAP[m[1].trim()]; return c ? { t: "The capital of " + m[1].trim().replace(/\b\w/g, (x) => x.toUpperCase()) + " is " + c + ".", n: DEFAULT } : { t: "I don't have that capital yet. You can teach me: teach: capital of " + m[1].trim() + " = ...", n: DEFAULT }; }
+      if (/\/\s*0(?![.\d])/.test(t) && /\d/.test(t) && !/[a-wyz]{3,}/.test(t.replace(/what|is/g,""))) return { t: "That would be dividing by zero, which is undefined.", n: DEFAULT };
+      const mr = maths(raw, q); if (mr) return { t: mr, n: ["Solve x^2 - 5x + 6 = 0", "15% of 240", "10 km to miles", "Tell me a joke"] };
+      return null;
+    };
     const GREET = { t: "Hi, I'm Aura, Abhav's personal AI assistant! I can tell you about his projects, experience, skills and how to reach him. What would you like to know?", n: DEFAULT };
     const FALLBACK = { t: "I don't know that one yet. You can teach me on this device by typing: teach: your question = the answer. Or try one of these, or email Abhav directly.", b: [U("Email", MAIL)], n: DEFAULT };
 
@@ -773,6 +1115,7 @@
       const ln = learned.find((x) => x.q === q); if (ln) return { t: ln.a, n: DEFAULT };
       const mt = raw.toLowerCase().replace(/^(what is|what's|whats|calculate|calc|solve)\s*/, "").replace(/[?=]+$/, "").trim();
       if (mt && MATHRE.test(mt) && /\d/.test(mt) && /[+\-*/x\u00d7\u00f7^%]/.test(mt)) { try { const v = Function('"use strict";return (' + mt.replace(/[x\u00d7]/g, "*").replace(/\u00f7/g, "/").replace(/\^/g, "**") + ")")(); if (isFinite(v)) return { t: mt + " = " + (Math.round(v * 1e6) / 1e6), n: DEFAULT }; } catch (e) {} }
+      const ex2 = ext(raw, q); if (ex2) return ex2;
       const da = dateAns(q); if (da) return { t: da, n: DEFAULT };
       KB.forEach((it) => { let s = 0; it.k.forEach((re) => { const m = q.match(re); if (m) s += m[0].trim().length + 2; }); if (s > bs) { bs = s; best = it; } });
       return best || FALLBACK;
@@ -803,7 +1146,7 @@
       busy = true; add("fri-u", text); chipsEl.innerHTML = ""; setPose("think");
       const ty = add("fri-b fri-ty"); ty.innerHTML = "<i></i><i></i><i></i>";
       const a = reply(text);
-      setTimeout(() => { ty.remove(); setPose("talk", Math.min(2400, 600 + a.t.length * 12)); say(a); busy = false; }, rm ? 100 : 650);
+      setTimeout(() => { ty.remove(); setPose("talk", Math.min(2400, 600 + a.t.length * 12)); say(a); busy = false; if (a.run) a.run(); }, rm ? 100 : 650);
     }
     function toggle(v) {
       open = v === undefined ? !open : v;
@@ -856,7 +1199,9 @@
     });
     $(".fri-x").addEventListener("click", () => { toggle(false); btn.focus(); });
     document.addEventListener("keydown", (e) => { if (e.key === "Escape" && open) { toggle(false); btn.focus(); } });
-    form.addEventListener("submit", (e) => { e.preventDefault(); const v = inp.value; inp.value = ""; ask(v); });
+    const hist = []; let hp = 0;
+    form.addEventListener("submit", (e) => { e.preventDefault(); const v = inp.value; inp.value = ""; if (v.trim()) { hist.push(v); hp = hist.length; } ask(v); });
+    inp.addEventListener("keydown", (e) => { if (e.key === "ArrowUp" && hist.length) { e.preventDefault(); hp = Math.max(0, hp - 1); inp.value = hist[hp]; } else if (e.key === "ArrowDown" && hist.length) { e.preventDefault(); hp = Math.min(hist.length, hp + 1); inp.value = hist[hp] || ""; } });
 
     // Aura looks toward the cursor
     if (!isTouch) addEventListener("pointermove", (e) => {
@@ -870,6 +1215,19 @@
       setInterval(trip, 10000);
     };
     hello();
+
+    // Aura section: poster art (a copy of her), buttons and sample questions
+    const art = $("#auart");
+    if (art) {
+      const c = btn.querySelector("svg").cloneNode(true);
+      c.querySelectorAll("[id]").forEach((n) => { if (!/^fr(bd|sc|gl)$/.test(n.id)) n.removeAttribute("id"); });
+      art.appendChild(c);
+      const faceCopy = art.querySelector("svg .fri-float > g:last-child"); if (faceCopy) faceCopy.innerHTML = FACES.idle || "";
+    }
+    const openAsk = (q) => { if (away() || tripOn) { tripId++; flightId++; tripOn = false; fri.style.transform = "translate(0,0)"; curX = 0; curY = 0; } if (!open) toggle(true); if (q) setTimeout(() => ask(q), 450); };
+    const ao = $("#auopen"); if (ao) ao.addEventListener("click", () => openAsk());
+    const af = $("#aufly"); if (af) af.addEventListener("click", (e) => { e.preventDefault(); trip(); });
+    $$("#auchips button").forEach((b) => b.addEventListener("click", () => openAsk(b.textContent)));
   }
 
   size(); update();
