@@ -626,3 +626,38 @@ html[data-th=dark] .fri-nudge{background:#f2f3f5;color:#0b0b0d}
 .pbtn{display:inline-block;padding:.7rem 1.3rem;border-radius:999px;background:var(--ac);color:#fff;font-weight:600;text-decoration:none;border:1px solid var(--ac);transition:transform .25s,box-shadow .25s}
 .pbtn:hover{transform:translateY(-2px);box-shadow:0 8px 20px rgba(31,111,197,.3)}
 .pbtn.alt{background:transparent;color:var(--ac)}
+
+/* v31: Aura section and poster */
+#aura{padding:clamp(4rem,10vw,8rem) var(--pad)}
+.au-poster{position:relative;display:grid;grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr);align-items:center;gap:clamp(1rem,4vw,3rem);padding:clamp(1.6rem,4vw,3.4rem);border-radius:2rem;overflow:hidden;color:#fff;background:radial-gradient(120% 90% at 20% 20%,#16203a 0%,#0b0d14 55%,#050507 100%);border:1px solid rgba(255,255,255,.08);box-shadow:0 30px 80px rgba(0,0,0,.35)}
+.au-poster::before{content:"";position:absolute;inset:0;background-image:radial-gradient(rgba(255,255,255,.08) 1px,transparent 1px);background-size:22px 22px;mask-image:radial-gradient(80% 80% at 30% 40%,#000,transparent);pointer-events:none}
+.au-glow{position:absolute;left:4%;top:12%;width:46%;aspect-ratio:1;border-radius:50%;background:radial-gradient(circle,rgba(110,168,255,.35),transparent 65%);filter:blur(10px);animation:au-pulse 5s ease-in-out infinite;pointer-events:none}
+@keyframes au-pulse{50%{transform:scale(1.12);opacity:.75}}
+.au-art{position:relative;display:grid;place-items:center;min-height:16rem}
+.au-art svg{width:min(100%,21rem);height:auto;filter:drop-shadow(0 26px 30px rgba(31,111,197,.4))}
+.au-info{position:relative;display:flex;flex-direction:column;gap:1rem;min-width:0}
+.au-kick{font:600 .8rem var(--b);letter-spacing:.28em;text-transform:uppercase;color:#8fc0ff}
+.au-name{font:800 clamp(3.4rem,11vw,8rem)/.9 var(--d);letter-spacing:-.05em;margin:0;background:linear-gradient(180deg,#fff 20%,#8fc0ff 120%);-webkit-background-clip:text;background-clip:text;color:transparent}
+.au-tag{margin:0;max-width:30rem;color:#c3c9d6;font-size:1.05rem;line-height:1.5}
+.au-stats{display:flex;flex-wrap:wrap;gap:.8rem 1.8rem;list-style:none;margin:.4rem 0;padding:0}
+.au-stats li{display:flex;flex-direction:column}
+.au-stats b{font:800 clamp(1.6rem,3.4vw,2.4rem) var(--d);color:#fff}
+.au-stats span{font-size:.78rem;color:#8e949e;letter-spacing:.06em;text-transform:uppercase}
+.au-cta{display:flex;flex-wrap:wrap;gap:.7rem;margin-top:.4rem}
+.au-poster .pbtn{cursor:pointer;font:600 1rem var(--b)}
+.au-poster .pbtn.alt{color:#fff;border-color:rgba(255,255,255,.4)}
+.au-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,16rem),1fr));gap:1.2rem;margin-top:1.6rem}
+.au-card{position:relative;padding:1.5rem;border-radius:16px;background:#fff;box-shadow:0 6px 24px rgba(0,0,0,.08);transition:transform .3s,box-shadow .3s,opacity .8s}
+.au-card:hover{transform:translateY(-5px);box-shadow:0 16px 40px rgba(0,0,0,.14)}
+.au-card i{font:700 .8rem var(--b);font-style:normal;color:var(--ac);letter-spacing:.2em}
+.au-card h4{font:800 1.35rem var(--d);margin:.5rem 0 .5rem;letter-spacing:-.02em}
+.au-card p{margin:0;color:var(--mut);font-size:.95rem;line-height:1.55}
+.au-try{display:flex;flex-wrap:wrap;align-items:center;gap:.8rem 1rem;margin-top:1.6rem}
+.au-try>span{font:600 .85rem var(--b);letter-spacing:.18em;text-transform:uppercase;color:var(--mut)}
+.au-chips{display:flex;flex-wrap:wrap;gap:.5rem}
+.au-chips button{font:500 .92rem var(--b);padding:.5rem .95rem;border-radius:999px;border:1px solid var(--ln);background:#fff;color:inherit;cursor:pointer;transition:border-color .2s,color .2s,transform .2s}
+.au-chips button:hover{border-color:var(--ac);color:var(--ac);transform:translateY(-2px)}
+html[data-th=dark] .au-card,html[data-th=dark] .au-chips button{background:#141519;box-shadow:0 6px 24px rgba(0,0,0,.5)}
+html[data-th=dark] .au-poster{border-color:rgba(255,255,255,.14)}
+@media(max-width:720px){.au-poster{grid-template-columns:1fr;text-align:left}.au-art{min-height:13rem}.au-art svg{width:min(70%,15rem)}}
+.fri-b{white-space:pre-line}
