@@ -695,11 +695,13 @@
     const flat = (el) => { let t = 0; for (let n = el; n; n = n.offsetParent) t += n.offsetTop; return t; };
     const measure = () => { mainTop = flat(main); tops = names.map((s) => flat(s)); };
     const paint = () => {
-      const y = scrollY, ph = innerWidth <= 720, anchor = innerHeight * 0.5;
-      vel += ((y - lastY) - vel) * 0.12; lastY = y; sway += (Math.sin(y / 1400) * (ph ? 1.2 : 3) - sway) * 0.06;
-      const tilt = (ph ? 42 : 55) + Math.max(-6, Math.min(6, vel * 0.1));
+      const y = scrollY, ph = innerWidth <= 900 || matchMedia("(pointer:coarse)").matches, anchor = innerHeight * (ph ? 0.56 : 0.5);
+      vel += ((y - lastY) - vel) * 0.12; const moved = Math.abs(y - lastY) > 0.3; lastY = y; const tgt = Math.sin(y / 1400) * (ph ? 0.8 : 3);
+      sway += (tgt - sway) * 0.06;
+      if (!moved && Math.abs(vel) < 0.05 && Math.abs(tgt - sway) < 0.01 && paint.did) return; paint.did = 1;
+      const tilt = (ph ? 26 : 55) + Math.max(-4, Math.min(4, vel * 0.08));
       main.style.transformOrigin = "50% " + (y + anchor - mainTop).toFixed(0) + "px";
-      main.style.transform = "perspective(" + (ph ? 900 : 1100) + "px) rotateX(" + tilt.toFixed(2) + "deg) rotateZ(" + (sway * 0.5).toFixed(2) + "deg)";
+      main.style.transform = "perspective(" + (ph ? 1700 : 1100) + "px) rotateX(" + tilt.toFixed(2) + "deg) rotateZ(" + (sway * 0.5).toFixed(2) + "deg)";
       grid.style.backgroundPosition = (sway * 6).toFixed(1) + "px " + ((y * 0.4) % 80).toFixed(1) + "px";
       let cur = 0; tops.forEach((t, i) => { if (y + anchor >= t - 40) cur = i; });
       links.forEach((a, i) => a.classList.toggle("on", i === cur));
@@ -714,7 +716,7 @@
       if (on) {
         prevDark = dark; forcedDark = !dark;
         if (forcedDark) { dark = true; root.dataset.th = "dark"; paintTheme(); }
-        root.classList.add("d3");
+        root.classList.add("d3"); paint.did = 0;
         $$(".rv").forEach((e) => e.classList.add("on")); $$(".chips").forEach((el) => [...el.children].forEach((c) => c.classList.replace("pre", "pop")));
       } else {
         cancelAnimationFrame(rafId); hint.classList.remove("on");
@@ -1358,77 +1360,97 @@
   hat.innerHTML = OUTFIT[season()];
 
   /* ---------- Voice and microphone ---------- */
-  const SR = window.SpeechRecognition || window.webkitSpeechRecognition, synth = window.speechSynthesis;
-  let voice = !!store("aura-voice"), spoken = false, rec = null;
-  const speak = (t, done) => {
-    if (!voice || !synth) return done && done();
-    synth.cancel();
-    const clean = t.replace(/\p{Extended_Pictographic}/gu, ""), short = clean.length > 320 ? clean.slice(0, 320).replace(/[^.!?\n]*$/, "") || clean.slice(0, 320) : clean;
-
-    // Use an explicitly identified US English feminine voice. Never fall back to
-    // the browser's default voice, which may be an Indian English voice.
-    const speakWithPreferredVoice = () => {
-      const preferredVoice = synth.getVoices().find(v =>
-        /^en-US(?:-|$)/i.test(v.lang) &&
-        /(samantha|ava|allison|susan|victoria|zoe|jenny|aria|michelle|zira)/i.test(v.name)
-      );
-      if (!preferredVoice) {
-        console.warn("Aura: no supported US English feminine voice is available. Enable/install one in your system voice settings.");
-        return done && done();
-      }
-      const u = new SpeechSynthesisUtterance(short);
-      u.voice = preferredVoice;
-      u.lang = preferredVoice.lang || "en-US";
-      u.pitch = 1;
-      u.onend = () => done && done();
-      u.onerror = () => done && done();
-      beep(880, 1175);
-      synth.speak(u);
-    };
-
-    if (synth.getVoices().length) {
-      speakWithPreferredVoice();
-    } else {
-      let settled = false;
-      let timeoutId;
-      const onVoicesChanged = () => {
-        if (settled || !synth.getVoices().length) return;
-        settled = true;
-        clearTimeout(timeoutId);
-        synth.removeEventListener?.("voiceschanged", onVoicesChanged);
-        speakWithPreferredVoice();
-      };
-      synth.addEventListener?.("voiceschanged", onVoicesChanged);
-      timeoutId = setTimeout(() => {
-        if (settled) return;
-        settled = true;
-        synth.removeEventListener?.("voiceschanged", onVoicesChanged);
-        speakWithPreferredVoice();
-      }, 1500);
-    }
+  const SR = window.SpeechRecognition || window.webkitSpeechRecognition, synth = window.speechSynthesis || null;
+  let voice = !!store("aura-voice"), spoken = false, rec = null, autoListen = true, misses = 0, heard = false;
+  const lc = (s) => (s || "").toLowerCase().replace("_", "-");
+  // Rank the voices this device offers and pick the most natural American woman. Never goes silent: falls back to any English voice, then to the browser default.
+  const FEM = /(aria|jenny|michelle|ava|emma|samantha|allison|susan|victoria|zoe|joanna|salli|kendra|kimberly|ivy|nicole|zira|google us english|female|woman)/i;
+  const MALE = /(guy|davis|tony|jason|brandon|eric|christopher|roger|steffan|david|mark|james|daniel|fred|alex|tom|aaron|male(?!\w)|man\b)/i;
+  const score = (v) => {
+    const n = v.name || "", l = lc(v.lang); let s = 0;
+    if (l === "en-us") s += 60; else if (l.startsWith("en-")) s += 15; else if (l === "en") s += 10; else return -999;
+    if (/natural|neural|online|premium|enhanced|siri/i.test(n)) s += 70;
+    if (FEM.test(n)) s += 40; if (MALE.test(n) && !FEM.test(n)) s -= 80;
+    if (/google us english/i.test(n)) s += 25;
+    if (/^en-us-x-(sfg|iob|iog|tpc|tpf)/i.test(n) || /en-us-x-.*-network/i.test(n)) s += 20;
+    if (/compact|eloquence|novelty|whisper|bad |good |bells|boing|bubbles|cellos|deranged|hysterical|organ|trinoids|zarvox|albert|junior|kathy|ralph|fred|superstar/i.test(n)) s -= 120;
+    if (v.localService === false) s += 10;
+    return s;
   };
-  const listen = () => {
-    if (!SR) return post("Your browser doesn't support voice input. Try Chrome, Edge or Safari.");
-    if (rec) return rec.stop();
-    synth?.cancel(); rec = new SR(); rec.lang = "en-IN";
-    rec.onresult = (e) => send(e.results[0][0].transcript);
-    rec.onerror = () => post("I couldn't hear that. Check microphone permission and try again.");
-    rec.onend = () => { rec = null; mic.setAttribute("aria-pressed", false); };
-    mic.setAttribute("aria-pressed", true); rec.start();
+  let voices = [];
+  const loadVoices = () => { try { voices = synth ? synth.getVoices() : []; } catch (e) { voices = []; } };
+  if (synth) { loadVoices(); synth.addEventListener?.("voiceschanged", loadVoices); }
+  const bestVoice = () => { if (!voices.length) loadVoices(); return voices.map((v) => [score(v), v]).filter((x) => x[0] > 0).sort((a, b) => b[0] - a[0]).map((x) => x[1])[0] || null; };
+  // Phones only allow speech after a tap: unlock once on the first touch or click so later replies can speak.
+  let unlocked = false;
+  const unlock = () => { if (unlocked || !synth) return; unlocked = true; try { const u = new SpeechSynthesisUtterance(" "); u.volume = 0; synth.speak(u); } catch (e) {} };
+  ["pointerdown", "touchend", "click", "keydown"].forEach((ev) => addEventListener(ev, unlock, { once: false, passive: true, capture: true }));
+  let spkId = 0;
+  const speak = (t, done) => {
+    const id = ++spkId; let finished = false; const fin = () => { if (finished) return; finished = true; if (id === spkId && done) done(); };
+    if (!voice || !synth) return fin();
+    try { synth.cancel(); } catch (e) {}
+    const clean = t.replace(/\p{Extended_Pictographic}/gu, "").replace(/[*_`#>]/g, "").replace(/\s*\n+\s*/g, ". ").replace(/\s+/g, " ").replace(/\.\s*\./g, ".").trim();
+    const parts = (clean.match(/[^.!?]+[.!?]*/g) || [clean]).map((s) => s.trim()).filter(Boolean);
+    const chunks = []; let cur = "";
+    parts.forEach((p) => { if ((cur + " " + p).length > 170 && cur) { chunks.push(cur); cur = p; } else cur = cur ? cur + " " + p : p; }); if (cur) chunks.push(cur);
+    if (!chunks.length) return fin();
+    const v = bestVoice(); let i = 0, guard;
+    const next = () => {
+      if (id !== spkId) return;
+      if (i >= chunks.length) { clearTimeout(guard); return fin(); }
+      const u = new SpeechSynthesisUtterance(chunks[i++]);
+      if (v) u.voice = v; u.lang = v ? v.lang : "en-US"; u.rate = 0.97; u.pitch = 1.04; u.volume = 1;
+      u.onend = next; u.onerror = next;
+      clearTimeout(guard); guard = setTimeout(next, 9000 + chunks[i - 1].length * 90);
+      try { synth.speak(u); } catch (e) { next(); }
+    };
+    beep(880, 1175); next();
+    // some browsers stay paused after cancel(); make sure speech actually runs
+    setTimeout(() => { try { if (synth.paused) synth.resume(); } catch (e) {} }, 200);
+  };
+  const stopAll = () => { spkId++; try { synth?.cancel(); } catch (e) {} };
+  const endSpoken = (why) => { spoken = false; autoListen = true; misses = 0; try { sm.setAttribute("aria-pressed", false); } catch (e) {} if (why) post(why, [], true); };
+  const listen = (auto) => {
+    if (!SR) { if (auto) { autoListen = false; return; } return post("Your browser doesn't support voice input. Try Chrome, Edge or Safari. You can still type, and I can read replies aloud.", [], true); }
+    if (rec) { try { rec.stop(); } catch (e) {} return; }
+    stopAll(); heard = false;
+    let r; try { r = new SR(); } catch (e) { return; }
+    rec = r; r.lang = /^en/i.test(navigator.language || "") ? navigator.language : "en-US"; r.interimResults = false; r.maxAlternatives = 1; r.continuous = false;
+    r.onresult = (e) => { heard = true; misses = 0; const t = e.results[0][0].transcript; send(t); };
+    r.onerror = (e) => {
+      const code = e.error || "";
+      if (code === "not-allowed" || code === "service-not-allowed" || code === "audio-capture") {
+        autoListen = false; heard = true; // fatal: stop the loop
+        post(code === "audio-capture" ? "I can't find a microphone. Check that one is connected, then tap Mic." : "Microphone access is blocked. Allow the microphone for this site in your browser settings, then tap Mic.", [], true);
+        if (auto || spoken) endSpoken();
+      } else if (code === "network") { autoListen = false; heard = true; post("Voice input needs an internet connection. You can type instead.", [], true); if (spoken) endSpoken(); }
+    };
+    r.onend = () => {
+      rec = null; try { mic.setAttribute("aria-pressed", false); } catch (e) {}
+      if (!heard && spoken) { misses++; if (misses >= 2) endSpoken("I didn't hear anything, so I turned spoken mode off. Tap Spoken mode to start again."); else if (autoListen && isOpen()) setTimeout(() => { if (spoken && !rec && isOpen()) listen(true); }, 600); }
+    };
+    try { mic.setAttribute("aria-pressed", true); r.start(); } catch (e) { rec = null; try { mic.setAttribute("aria-pressed", false); } catch (x) {} }
   };
 
   /* ---------- Chat helpers and toolbar ---------- */
   const bubble = (cls, t) => { const d = document.createElement("div"); d.className = cls; d.textContent = t; msgs.appendChild(d); msgs.scrollTop = msgs.scrollHeight; };
-  const post = (t, opts = []) => {
-    bubble("fri-b", t); chips.innerHTML = "";
+  const post = (t, opts = [], sys = false) => {
+    bubble(sys ? "fri-b ap-sys" : "fri-b", t); chips.innerHTML = "";
     opts.forEach((o) => { const c = document.createElement("button"); c.type = "button"; c.textContent = o; c.onclick = () => send(o); chips.appendChild(c); });
   };
   const bar = document.createElement("div"); bar.className = "ap-bar"; bar.setAttribute("role", "toolbar"); bar.setAttribute("aria-label", "Aura options"); panel.appendChild(bar);
   const tool = (label, fn, pressed) => { const b = document.createElement("button"); b.type = "button"; b.textContent = label; if (pressed !== undefined) b.setAttribute("aria-pressed", pressed); b.onclick = () => fn(b); bar.appendChild(b); return b; };
-  const setVoice = (v) => { voice = v; store("aura-voice", v); vb.setAttribute("aria-pressed", v); if (!v) synth?.cancel(); };
+  const setVoice = (v) => { voice = v; store("aura-voice", v); vb.setAttribute("aria-pressed", v); if (!v) stopAll(); };
   const vb = tool("Voice", () => setVoice(!voice), voice);
-  const mic = tool("Mic", () => listen(), false);
-  const sm = tool("Spoken mode", (b) => { spoken = !spoken; b.setAttribute("aria-pressed", spoken); setVoice(spoken); if (spoken) speak("Spoken mode is on. Ask me after the reply ends.", listen); else rec?.stop(); }, false);
+  const mic = tool("Mic", () => { if (rec) { try { rec.stop(); } catch (e) {} } else { autoListen = true; listen(false); } }, false);
+  const sm = tool("Spoken mode", (b) => {
+    unlock();
+    if (spoken) { endSpoken(); setVoice(false); try { rec?.stop(); } catch (e) {} stopAll(); return; }
+    spoken = true; autoListen = true; misses = 0; b.setAttribute("aria-pressed", true); setVoice(true);
+    if (!synth) { post("This browser can't speak replies, but you can still use the mic.", [], true); }
+    speak("Spoken mode is on. Go ahead and ask me something.", () => { if (spoken && isOpen() && !rec) setTimeout(() => listen(true), 350); });
+  }, false);
   const setBig = (v) => { panel.classList.toggle("ap-big", v); lt.setAttribute("aria-pressed", v); store("aura-big", v); };
   const lt = tool("Larger text", () => setBig(!panel.classList.contains("ap-big")), false);
   setBig(!!store("aura-big"));
@@ -1436,13 +1458,13 @@
   tool("Games", () => send("games"));
 
   new MutationObserver((ms) => ms.forEach((m) => m.addedNodes.forEach((n) => {
-    if (!n.classList?.contains("fri-b") || n.classList.contains("fri-ty")) return;
+    if (!n.classList?.contains("fri-b") || n.classList.contains("fri-ty") || n.classList.contains("ap-sys")) return;
     const c = n.cloneNode(true); c.querySelector(".fri-act")?.remove(); const t = c.textContent;
     const asked = [...msgs.querySelectorAll(".fri-u")].pop()?.textContent || "";
     if (/Perfect score|You win|You got it/.test(t)) { emote("party", 4000); confetti(); }
     else if (/don't know that one/.test(t)) emote("confused");
     else if (/joke|funny|haha|lol/i.test(asked)) emote("laugh");
-    speak(t, () => { if (spoken && isOpen() && !rec) listen(); });
+    speak(t, () => { if (spoken && autoListen && isOpen() && !rec) setTimeout(() => { if (spoken && autoListen && isOpen() && !rec) listen(true); }, 450); });
   }))).observe(msgs, { childList: true });
 
   /* ---------- Speech bubble beside her ---------- */
@@ -1458,7 +1480,7 @@
   /* ---------- Guided tour ---------- */
   const STOPS = [["story", "This is Abhav: engineering student, strategist and founder."], ["numbers", "His impact in numbers, including a record 380 delegates."], ["work", "Projects, from Project ANCHOR to the Flux Dock charging system."], ["global", "His global work, with a map you can click."], ["path", "Industry practicums, internships and education."], ["skills", "Skills across sustainability, analytics and governance."], ["contact", "And here is how to reach him. Thanks for flying with me!"]];
   let run = 0;
-  const endTour = () => { run++; document.body.classList.remove("ap-tour"); flyTo(0, 0); sayEl.hidden = true; synth?.cancel(); };
+  const endTour = () => { run++; document.body.classList.remove("ap-tour"); flyTo(0, 0); sayEl.hidden = true; stopAll(); };
   const tour = (i = 0, id = ++run) => {
     if (id !== run) return;
     if (i >= STOPS.length) return endTour();
@@ -1596,7 +1618,7 @@
     keys = [...keys, e.key.toLowerCase()].slice(-10); if (keys.join(" ") === KONAMI) party();
     if (e.altKey && e.code === "KeyA") { e.preventDefault(); btn.click(); }
     if (e.altKey && e.code === "KeyM") { e.preventDefault(); openPanel(); listen(); }
-    if (e.key === "Escape") { if (document.body.classList.contains("ap-tour")) endTour(); synth?.cancel(); rec?.stop(); }
+    if (e.key === "Escape") { if (document.body.classList.contains("ap-tour")) endTour(); stopAll(); try { rec?.stop(); } catch (e) {} }
     if (e.key === "Tab" && isOpen()) {
       const f = [...panel.querySelectorAll("button,input,a[href]")].filter((x) => x.offsetParent !== null || x.getClientRects().length);
       const i = f.indexOf(document.activeElement), n = e.shiftKey ? (i <= 0 ? f.length - 1 : i - 1) : (i + 1) % f.length;
