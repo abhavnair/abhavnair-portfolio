@@ -365,7 +365,7 @@
     hv.muted = true;
     let heroVis = false, mobileFailed = false;
     const portrait = matchMedia("(max-width: 720px) and (orientation: portrait)");
-    const playIf = () => { if (heroVis) { const p = hv.play(); if (p) p.catch(() => {}); } else hv.pause(); };
+    const playIf = () => { if (heroVis && !(document.documentElement.classList.contains("d3") && (innerWidth <= 900 || matchMedia("(pointer:coarse)").matches))) { const p = hv.play(); if (p) p.catch(() => {}); } else hv.pause(); };
     const pick = () => {
       const s = portrait.matches && !mobileFailed ? "video/hero-mobile.mp4" : "video/hero.mp4";
       if (hv.getAttribute("src") === s) return;
@@ -716,11 +716,11 @@
       if (on) {
         prevDark = dark; forcedDark = !dark;
         if (forcedDark) { dark = true; root.dataset.th = "dark"; paintTheme(); }
-        root.classList.add("d3"); paint.did = 0;
+        root.classList.add("d3"); paint.did = 0; { const hv0 = document.getElementById("hv"); if (hv0 && (innerWidth <= 900 || matchMedia("(pointer:coarse)").matches)) hv0.pause(); }
         $$(".rv").forEach((e) => e.classList.add("on")); $$(".chips").forEach((el) => [...el.children].forEach((c) => c.classList.replace("pre", "pop")));
       } else {
         cancelAnimationFrame(rafId); hint.classList.remove("on");
-        root.classList.remove("d3"); main.style.transform = ""; main.style.transformOrigin = "";
+        root.classList.remove("d3"); { const h = document.getElementById("hv"); if (h && h.getAttribute("src")) { const p = h.play(); if (p) p.catch(() => {}); } } main.style.transform = ""; main.style.transformOrigin = "";
         if (forcedDark) { dark = false; delete root.dataset.th; paintTheme(); forcedDark = false; }
       }
       dispatchEvent(new Event("resize"));
@@ -1211,11 +1211,13 @@
       busy = true; add("fri-u", text); chipsEl.innerHTML = ""; setPose("think");
       const ty = add("fri-b fri-ty"); ty.innerHTML = "<i></i><i></i><i></i>";
       const a = reply(text);
-      setTimeout(() => { ty.remove(); setPose("talk", Math.min(2400, 600 + a.t.length * 12)); say(a); busy = false; if (a.run) a.run(); }, rm ? 100 : 650);
+      const go = (r, ms) => setTimeout(() => { ty.remove(); setPose("talk", Math.min(2400, 600 + r.t.length * 12)); say(r); busy = false; if (r.run) r.run(); }, ms);
+      if ((a === FALLBACK || /^I don't know that one yet/.test(a.t)) && window.__auraSmart) window.__auraSmart(text).then((r) => go(r || a, 60), () => go(a, 60));
+      else go(a, rm ? 100 : 650);
     }
     function toggle(v) {
       open = v === undefined ? !open : v;
-      panel.classList.toggle("open", open); back.classList.toggle("on", open); panel.setAttribute("aria-hidden", !open); btn.setAttribute("aria-expanded", open);
+      panel.classList.toggle("open", open); back.classList.toggle("on", open); if (open && window.__auraWarm) window.__auraWarm(); panel.setAttribute("aria-hidden", !open); btn.setAttribute("aria-expanded", open);
       nudge.classList.remove("on");
       if (open) {
         if (!greeted) { greeted = true; setPose("wave", 2200); say(GREET); }
@@ -1271,6 +1273,69 @@
     const hist = []; let hp = 0;
     form.addEventListener("submit", (e) => { e.preventDefault(); const v = inp.value; inp.value = ""; if (v.trim()) { hist.push(v); hp = hist.length; } ask(v); });
     inp.addEventListener("keydown", (e) => { if (e.key === "ArrowUp" && hist.length) { e.preventDefault(); hp = Math.max(0, hp - 1); inp.value = hist[hp]; } else if (e.key === "ArrowDown" && hist.length) { e.preventDefault(); hp = Math.min(hist.length, hp + 1); inp.value = hist[hp] || ""; } });
+
+    // ===== Aura smart brain: stage 1 = in-browser semantic search of this page, stage 2 = Gemini through your free Cloudflare Worker =====
+    const AI_URL = window.AURA_AI_URL || "https://aura-ai.abhavnairofficial.workers.dev";
+    const AI_ON = /^https:\/\//.test(AI_URL);
+    const EMB_LIB = "https://cdn.jsdelivr.net/npm/@xenova/transformers@2.17.2", EMB_MODEL = "Xenova/all-MiniLM-L6-v2";
+    const DIRECT = 0.7, MINSIM = 0.42; // similarity: answer straight from the page above DIRECT, use AI between MINSIM and DIRECT
+    let chunks = null, vecs = null, embedder = null, embState = "idle", loadP = null, aiCalls = 0; const aiHist = [];
+    const cln = (s) => (s || "").replace(/\s+/g, " ").trim();
+    const buildChunks = () => {
+      const out = [], push = (id, title, text) => { text = cln(text); if (text.length > 25) out.push({ id, title: cln(title), text: text.slice(0, 520) }); };
+      const w = document.getElementById("words"); if (w) push("story", "About Abhav", w.textContent);
+      const sub = document.querySelector("#hero .sub"); if (sub) push("hero", "Abhav's role", sub.textContent);
+      document.querySelectorAll("#numbers .stats li").forEach((li) => { const n = li.querySelector(".n"); push("numbers", "Abhav in numbers", (n ? Number(n.dataset.to).toLocaleString("en-US") + (n.dataset.s || "") + " " : "") + cln(li.querySelector(".l")?.textContent || li.textContent)); });
+      document.querySelectorAll("#work .pc").forEach((pc) => { const t = cln(pc.querySelector("h3")?.textContent), sm = cln(pc.querySelector("small")?.textContent); pc.querySelectorAll("p,li").forEach((n) => { if (!n.closest(".pbtns")) push("work", t, t + (sm ? " (" + sm + ")" : "") + ": " + n.textContent); }); });
+      document.querySelectorAll("#global .tl li").forEach((li) => { const t = cln(li.querySelector("h3")?.textContent); push(li.id || "global", t, cln(li.querySelector(".yr")?.textContent) + ": " + t + ". " + cln(li.querySelector("p")?.textContent)); });
+      document.querySelectorAll("#path .plain li").forEach((li) => push("path", li.closest(".rv")?.querySelector("h3")?.textContent || "Experience", li.textContent));
+      document.querySelectorAll("#skills .cols > div").forEach((d) => { const t = cln(d.querySelector("h3")?.textContent); push("skills", t, t + ": " + [...d.querySelectorAll(".chip")].map((c) => c.textContent).join(", ")); });
+      push("contact", "Contact", "Email abhavnairofficial@gmail.com. LinkedIn linkedin.com/in/abhavnair, GitHub github.com/abhavnair, Instagram @abhavnair, Medium @abhavnairofficial. Based in Thiruvananthapuram, Kerala, India.");
+      return out;
+    };
+    const STOPW = new Set("a an the is are was were of to in on at for and or with about what who how when where why does do did his he abhav me tell can you your it this that".split(" "));
+    const toks = (s) => s.toLowerCase().replace(/[^a-z0-9 ]/g, " ").split(/\s+/).filter((w) => w.length > 2 && !STOPW.has(w));
+    const kwRank = (q, k) => { const qt = new Set(toks(q)); if (!qt.size) return []; return chunks.map((c) => { const ct = toks(c.title + " " + c.text); let s = 0; ct.forEach((w) => { if (qt.has(w)) s++; }); return { c, s: s / Math.sqrt(ct.length + 4) }; }).filter((x) => x.s > 0).sort((a, b) => b.s - a.s).slice(0, k); };
+    const embedOne = async (t) => { const o = await embedder(t, { pooling: "mean", normalize: true }); return Array.from(o.data); };
+    const loadEmb = () => {
+      if (embState === "ready") return Promise.resolve(true); if (loadP) return loadP; embState = "loading";
+      loadP = (async () => {
+        try {
+          if (!chunks) chunks = buildChunks();
+          if (window.__AURA_EMBED) embedder = window.__AURA_EMBED;
+          else { const T = await import(EMB_LIB); if (T.env) T.env.allowLocalModels = false; embedder = await T.pipeline("feature-extraction", EMB_MODEL); }
+          vecs = []; for (const c of chunks) vecs.push(await embedOne(c.title + ". " + c.text));
+          embState = "ready"; return true;
+        } catch (e) { embState = "failed"; return false; }
+      })();
+      return loadP;
+    };
+    const semRank = async (q, k) => { const qv = await embedOne(q); return vecs.map((v, i) => { let s = 0; for (let j = 0; j < v.length; j++) s += v[j] * qv[j]; return { c: chunks[i], s }; }).sort((a, b) => b.s - a.s).slice(0, k); };
+    const askAI = async (q, ctx) => {
+      if (aiCalls >= 25) return { limited: true }; aiCalls++;
+      const ac = new AbortController(), to = setTimeout(() => ac.abort(), 14000);
+      try {
+        const r = await fetch(AI_URL, { method: "POST", headers: { "Content-Type": "application/json" }, signal: ac.signal, body: JSON.stringify({ question: q, context: ctx.map((c) => ({ t: c.title, x: c.text })), history: aiHist.slice(-3) }) });
+        if (r.status === 429) return { limited: true }; if (!r.ok) return null;
+        const j = await r.json(); return j && j.answer ? { text: String(j.answer) } : null;
+      } catch (e) { return null; } finally { clearTimeout(to); }
+    };
+    const direct = (h) => ({ t: h.c.text, b: [B("See " + (h.c.title.length > 26 ? h.c.title.slice(0, 24) + "..." : h.c.title), "#" + h.c.id)], n: DEFAULT });
+    window.__auraSmart = async (q) => {
+      if (!chunks) chunks = buildChunks();
+      const slow = setTimeout(() => { if (embState === "loading") add("fri-b ap-sys", "Warming up my smarter brain. This only happens once."); }, 3500);
+      const ok = await Promise.race([loadEmb(), new Promise((r) => setTimeout(() => r(false), 14000))]); clearTimeout(slow);
+      const sem = ok && embState === "ready", hits = sem ? await semRank(q, 4) : kwRank(q, 4), top = hits[0], s = top ? top.s : 0;
+      const strong = sem ? s >= DIRECT : false, usable = sem ? s >= MINSIM : s >= 0.25;
+      if (AI_ON && !strong) {
+        try { if (!sessionStorage.getItem("aura-ai-note")) { sessionStorage.setItem("aura-ai-note", "1"); add("fri-b ap-sys", "Heads up: when I can't answer from my own knowledge, your question is sent to Google Gemini through a small server to get an answer. Please don't share personal details."); } } catch (e) {}
+        const r = await askAI(q, hits.map((h) => h.c));
+        if (r && r.text) { aiHist.push({ q, a: r.text.slice(0, 200) }); return { t: r.text + "\n\n(Answered with AI. Double-check anything important.)", b: top && s >= MINSIM ? [B("See " + (top.c.title.length > 26 ? top.c.title.slice(0, 24) + "..." : top.c.title), "#" + top.c.id)] : undefined, n: DEFAULT }; }
+        if (r && r.limited) return { t: "I'm getting a lot of questions right now. Please try again in a minute.", n: DEFAULT };
+      }
+      return usable ? direct(top) : null;
+    };
+    window.__auraWarm = () => { const c = navigator.connection; if (embState !== "idle" || (c && (c.saveData || /(^|-)2g|3g/.test(c.effectiveType || "")))) return; (window.requestIdleCallback || setTimeout)(() => loadEmb(), 1200); };
 
     // Aura looks toward the cursor
     if (!isTouch) addEventListener("pointermove", (e) => {
