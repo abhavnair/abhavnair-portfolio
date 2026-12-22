@@ -765,3 +765,16 @@ body.ap-nap .fri-float{animation-duration:7s}
 .ap-bit{position:fixed;top:-12px;width:8px;height:12px;z-index:80;pointer-events:none;animation:apfall 2.6s linear forwards}
 @keyframes apfall{to{transform:translateY(105vh) rotate(720deg)}}
 @media(prefers-reduced-motion:reduce){#fri{transition:none}.ap-spin .fri-btn{animation:none}.ap-bit{display:none}}
+/* v35 fixes: 3D scroll clipping, chat layout (no overlap, one-row toolbar) */
+#mainclip{display:contents}
+html.d3 #mainclip{display:block;overflow:clip;contain:paint}
+html.d3 body{overflow-y:visible}
+.fri-form,.fri-chips,.ap-bar{flex:none}
+.fri-msgs{flex:1 1 auto;min-height:5rem;order:4}
+.ap-bar{order:2;flex-wrap:nowrap;overflow-x:auto;padding:.55rem 1.2rem .15rem;scrollbar-width:none;-webkit-overflow-scrolling:touch;mask-image:linear-gradient(90deg,#000 calc(100% - 1.6rem),transparent);-webkit-mask-image:linear-gradient(90deg,#000 calc(100% - 1.6rem),transparent)}
+.ap-bar::-webkit-scrollbar{display:none}
+.ap-bar button{flex:none;white-space:nowrap;min-height:2rem}
+.fri-chips{order:3;padding-top:.45rem}
+.fri-chips button{flex:none}
+.ap-sys{opacity:.85;font-style:italic}
+html.d3,html.d3 body{overscroll-behavior:none}
