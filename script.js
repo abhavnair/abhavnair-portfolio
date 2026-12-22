@@ -788,13 +788,15 @@
       { k: [/\b(responsible ai|esg|focus|speciali[sz]\w*|sustainab\w*)\b/], t: "His focus is strategy and sustainability, especially Responsible AI & ESG. He writes about AI and ESG on Medium.", b: [U("Medium", "https://medium.com/@abhavnairofficial"), B("See skills", "#skills")], n: ["Show his projects", "What are his skills?"] },
       { k: [/\b(contact|e-?mail|mail|reach|connect|hire|hiring|linkedin|github|medium|instagram|social\w*|get in touch|phone|message)\b/], t: "You can reach Abhav at abhavnairofficial@gmail.com. He's also on LinkedIn, GitHub, Medium (articles on AI and ESG) and Instagram.", b: [U("Email", MAIL), U("LinkedIn", "https://www.linkedin.com/in/abhavnair"), U("GitHub", "https://github.com/abhavnair"), U("Medium", "https://medium.com/@abhavnairofficial"), U("Instagram", "https://instagram.com/abhavnair")], n: ["Show his projects", "What does Abhav do?"] },
       { k: [/\b(location|based in|which city|kerala|thiruvananthapuram|trivandrum)\b/, /\bwhere (does|is) (he|abhav) (live|based|from)\b/], t: "Abhav is based in Thiruvananthapuram, Kerala, India.", b: [B("Open the map", "#gm")], n: ["Show the map", "How can I contact him?"] },
-      { k: [/\b(how many|numbers?|stats?|impact\w*|students|applicants|record|380|10,?000|76,?000)\b/], t: "A few numbers: 60+ MUN conferences chaired, a record 380 delegates in a single UN committee, 10,000+ students impacted, and a Millennium Fellowship pool of 76,000+ applicants with under 7.2% accepted.", b: [B("See numbers", "#numbers")], n: ["Where has he chaired?", "Tell me about the Millennium Fellowship"] },
+      { k: [/\b(his|abhav'?s?) (numbers|stats|impact)\b|\bhow many (mun|conferences|committees|delegates|students)\b|\b(380|76,?000|10,?000)\b/], t: "A few numbers: 60+ MUN conferences chaired, a record 380 delegates in a single UN committee, 10,000+ students impacted, and a Millennium Fellowship pool of 76,000+ applicants with under 7.2% accepted.", b: [B("See numbers", "#numbers")], n: ["Where has he chaired?", "Tell me about the Millennium Fellowship"] },
       { k: [/\b(map|places?|countries|travel\w*|been to|global|world)\b/], t: "The map in Global work shows where Abhav has worked and connected: the UAE, New York, Harvard, and partner universities in Europe and Southeast Asia, with an India view for the institutions where he chaired. Click a place to jump to its entry.", b: [B("Open the map", "#gm")], n: ["Where has he chaired?", "Tell me about the IOY role"] },
       { k: [/\b(cv|resume|r\u00e9sum\u00e9)\b/], t: "I don't have a CV to share here. The Experience and Skills sections cover the same ground, or you can email Abhav directly.", b: [B("See experience", "#path"), U("Email", MAIL)], n: ["What are his skills?"] },
       { k: [/\b(thank\w*|thx|great|cool|nice|awesome)\b/], t: "You're welcome! Ask me anything else about Abhav.", n: DEFAULT },
       { k: [/\b(bye|goodbye|see you)\b/], t: "Bye! Come back any time.", n: DEFAULT }
     ];
-
+    const PERSONAL = KB.length;
+    const TOPIC = /\b(abhav|abhav's|he|his|him|you|your|aura|flux|dock|anchor|eco ?collect|hosp\w*|scrap\w*|nano\w*|wireless power|harvard|hpair|millennium|unai|ioy|uae|rajadhani|imf|matrix|mbcet|portfolio|website|site|page|contact|e-?mail|linkedin|github|instagram|medium|resume|cv|skills?|projects?|experience|education|mun|chair\w*|ambassador\w*|the map|show the map)\b/;
+    const gate = (q, ix) => { const n = q.trim().split(/\s+/).length; return (ix === 0 || ix >= PERSONAL - 2) ? n <= 4 : TOPIC.test(q); };
     // General knowledge she can answer (fixed answers, plus date/time, simple maths, and things a visitor teaches her in this browser)
     const G = (re, t) => ({ k: [re], t, n: DEFAULT });
     KB.push(
@@ -1181,7 +1183,7 @@
       if (mt && MATHRE.test(mt) && /\d/.test(mt) && /[+\-*/x\u00d7\u00f7^%]/.test(mt)) { try { const v = Function('"use strict";return (' + mt.replace(/[x\u00d7]/g, "*").replace(/\u00f7/g, "/").replace(/\^/g, "**") + ")")(); if (isFinite(v)) return { t: mt + " = " + (Math.round(v * 1e6) / 1e6), n: DEFAULT }; } catch (e) {} }
       const ex2 = ext(raw, q); if (ex2) return ex2;
       const da = dateAns(q); if (da) return { t: da, n: DEFAULT };
-      KB.forEach((it) => { let s = 0; it.k.forEach((re) => { const m = q.match(re); if (m) s += m[0].trim().length + 2; }); if (s > bs) { bs = s; best = it; } });
+      KB.forEach((it, ix) => { if (ix < PERSONAL && !gate(q, ix)) return; let s = 0; it.k.forEach((re) => { const m = q.match(re); if (m) s += m[0].trim().length + 2; }); if (s > bs) { bs = s; best = it; } });
       return best || FALLBACK;
     };
     const down = () => { msgs.scrollTop = msgs.scrollHeight; };
@@ -1329,7 +1331,7 @@
       const strong = sem ? s >= DIRECT : false, usable = sem ? s >= MINSIM : s >= 0.25;
       if (AI_ON && !strong) {
         try { if (!sessionStorage.getItem("aura-ai-note")) { sessionStorage.setItem("aura-ai-note", "1"); add("fri-b ap-sys", "Heads up: when I can't answer from my own knowledge, your question is sent to Google Gemini through a small server, which may also search the web, to get an answer. Please don't share personal details."); } } catch (e) {}
-        const r = await askAI(q, hits.map((h) => h.c));
+        const r = await askAI(q, s >= MINSIM ? hits.map((h) => h.c) : []);
         if (r && r.text) { aiHist.push({ q, a: r.text.slice(0, 200) }); const src = (r.sources || []).map((x) => U(x.title.length > 28 ? x.title.slice(0, 26) + "..." : x.title, x.url)); const pg = top && s >= MINSIM ? [B("See " + (top.c.title.length > 26 ? top.c.title.slice(0, 24) + "..." : top.c.title), "#" + top.c.id)] : []; return { t: r.text + "\n\n(" + (r.searched ? "Answered with AI and a web search" : "Answered with AI") + ". Double-check anything important.)", b: [...src, ...pg].length ? [...src, ...pg] : undefined, n: DEFAULT }; }
         if (r && r.limited) return { t: "I'm getting a lot of questions right now. Please try again in a minute.", n: DEFAULT };
       }
