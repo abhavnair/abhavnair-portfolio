@@ -164,8 +164,8 @@
     <div class="au-info">
       <span class="au-kick">Hybrid AI assistant</span>
       <h3 class="au-name">AURA</h3>
-      <p class="au-tag">A hybrid assistant, not just a rule-based chatbot. She searches this portfolio on your device with semantic retrieval, then calls Gemini 3.5 Flash Lite through a secure Cloudflare Worker when the page alone can't answer.</p>
-      <ul class="au-stats"><li><b>2</b><span>answer layers</span></li><li><b>384</b><span>dim embeddings</span></li><li><b>0</b><span>API keys in browser</span></li><li><b>25</b><span>AI answers per visit</span></li></ul>
+      <p class="au-tag">A hybrid assistant, not just a rule-based chatbot. She searches this portfolio on your device with semantic retrieval, then calls Gemini 3.5 Flash Lite, with live web search through Tavily when a question needs it, via a secure Cloudflare Worker.</p>
+      <ul class="au-stats"><li><b>3</b><span>answer layers</span></li><li><b>384</b><span>dim embeddings</span></li><li><b>0</b><span>API keys in browser</span></li><li><b>25</b><span>AI answers per visit</span></li></ul>
       <div class="au-cta"><button type="button" class="pbtn" id="auopen">Chat with Aura</button><a class="pbtn alt" href="#fribtn" id="aufly">Send her flying</a></div>
     </div>
   </div>
@@ -174,20 +174,21 @@
     <li><b>Built-in tools</b><span>Maths, quizzes, jokes, timers and site controls answer instantly.</span></li>
     <li><b>Semantic search</b><span>all-MiniLM-L6-v2 runs in your browser and ranks portfolio passages by meaning.</span></li>
     <li><b>Strong match</b><span>Similarity of 0.70 or more: she answers straight from the page.</span></li>
-    <li><b>Gemini layer</b><span>Weaker match: the question, the best passages and the last three turns go to Gemini 3.5 Flash Lite.</span></li>
+    <li><b>Gemini layer</b><span>Weaker match: the question, the best passages and recent chat go to Gemini 3.5 Flash Lite.</span></li>
+    <li><b>Live web search</b><span>For current or general questions, the Worker searches the web through Tavily, Gemini summarises the results and Aura links the sources.</span></li>
   </ol>
   <div class="au-grid">
     <article class="au-card rv"><i>01</i><h4>Hybrid architecture</h4><p>Local retrieval answers first and generative AI fills the gaps, so answers about Abhav stay grounded in this site.</p></article>
     <article class="au-card rv"><i>02</i><h4>Local semantic search</h4><p>The all-MiniLM-L6-v2 sentence-transformer runs in your browser through Transformers.js. It matches meaning, so "what did he build for EVs?" finds the right project.</p></article>
     <article class="au-card rv"><i>03</i><h4>Gemini 3.5 Flash Lite</h4><p>The generative layer for questions the page can't answer. Replies are labelled "Answered with AI" so you know which is which.</p></article>
-    <article class="au-card rv"><i>04</i><h4>Cloudflare Worker proxy</h4><p>The browser never sees the Gemini API key. It lives as a server-side secret in a Cloudflare Worker that relays each request.</p></article>
-    <article class="au-card rv"><i>05</i><h4>Context-aware replies</h4><p>Each AI answer uses your question, the retrieved portfolio passages and the recent conversation, so follow-ups make sense.</p></article>
-    <article class="au-card rv"><i>06</i><h4>Voice interaction</h4><p>Talk to her with the mic and hear replies read aloud, or switch on spoken mode for a hands-free conversation. It uses the browser's Web Speech API.</p></article>
-    <article class="au-card rv"><i>07</i><h4>Built-in tools</h4><p>Maths and equations, quizzes, games, jokes, timers, dates, dark mode, sound and section jumps still work instantly, with no AI call.</p></article>
-    <article class="au-card rv"><i>08</i><h4>Expressive character</h4><p>She laughs, looks confused, yawns and naps, gives guided tours, comments on what you're reading and wears seasonal outfits.</p></article>
+    <article class="au-card rv"><i>04</i><h4>Live web search</h4><p>Ask about something current and the Worker searches the web through Tavily, and Gemini summarises what it finds. Replies say "Answered with AI and a web search" and show up to three source links.</p></article>
+    <article class="au-card rv"><i>05</i><h4>Cloudflare Worker proxy</h4><p>The browser never sees the Gemini or Tavily API keys. They live as server-side secrets in a Cloudflare Worker that relays each request, with origin checks and rate limiting.</p></article>
+    <article class="au-card rv"><i>06</i><h4>Context-aware replies</h4><p>Each AI answer uses your question, the retrieved portfolio passages and the recent conversation, so follow-ups make sense.</p></article>
+    <article class="au-card rv"><i>07</i><h4>Voice interaction</h4><p>Talk to her with the mic and hear replies read aloud, or switch on spoken mode for a hands-free conversation, using the browser's Web Speech API.</p></article>
+    <article class="au-card rv"><i>08</i><h4>Built-in tools and character</h4><p>Maths, quizzes, games, jokes, timers and site controls run instantly with no AI call. She also laughs, naps, gives guided tours and wears seasonal outfits.</p></article>
   </div>
-  <div class="au-try rv"><span>Tech</span><div class="au-chips au-tech"><span>JavaScript</span><span>Transformers.js</span><span>all-MiniLM-L6-v2</span><span>Gemini 3.5 Flash Lite</span><span>Cloudflare Workers</span><span>Web Speech API</span><span>HTML5</span><span>CSS3</span></div></div>
-  <div class="au-try rv"><span>Try asking</span><div class="au-chips" id="auchips"><button type="button">What did he build for electric vehicles?</button><button type="button">Tell me about Project ANCHOR</button><button type="button">Solve x + 5 = 12</button><button type="button">Quiz me</button><button type="button">What is Responsible AI?</button><button type="button">Set a timer for 30 seconds</button><button type="button">Dark mode</button><button type="button">Show me around</button></div></div>
+  <div class="au-try rv"><span>Tech</span><div class="au-chips au-tech"><span>JavaScript</span><span>Transformers.js</span><span>all-MiniLM-L6-v2</span><span>Gemini 3.5 Flash Lite</span><span>Tavily web search</span><span>Cloudflare Workers</span><span>Web Speech API</span><span>HTML5</span><span>CSS3</span></div></div>
+  <div class="au-try rv"><span>Try asking</span><div class="au-chips" id="auchips"><button type="button">What did he build for electric vehicles?</button><button type="button">Who won the latest cricket match?</button><button type="button">Tell me about Project ANCHOR</button><button type="button">Solve x + 5 = 12</button><button type="button">Quiz me</button><button type="button">What is Responsible AI?</button><button type="button">Set a timer for 30 seconds</button><button type="button">Show me around</button></div></div>
 </section>
   <section id="contact" data-name="Contact">
     <h2>Let's talk</h2>
