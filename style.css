@@ -778,3 +778,11 @@ html.d3 body{overflow-y:visible}
 .fri-chips button{flex:none}
 .ap-sys{opacity:.85;font-style:italic}
 html.d3,html.d3 body{overscroll-behavior:none}
+
+/* v36: lighter 3D mode on phones (a huge tilted layer with big shadows, blur and extra layers ran phones out of memory) */
+@media(max-width:900px),(pointer:coarse){
+html.d3 main{box-shadow:0 0 0 1px rgba(110,168,255,.45);border-radius:0;background:#0a1550}
+html.d3 main *{backdrop-filter:none!important;-webkit-backdrop-filter:none!important;will-change:auto!important;filter:none!important}
+html.d3 #field,html.d3 #d3fog{display:none}
+html.d3 .hv video{visibility:hidden}
+}
