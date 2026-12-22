@@ -786,3 +786,12 @@ html.d3 main *{backdrop-filter:none!important;-webkit-backdrop-filter:none!impor
 html.d3 #field,html.d3 #d3fog{display:none}
 html.d3 .hv video{visibility:hidden}
 }
+
+/* v37: Aura: hybrid architecture showcase */
+.au-flow{list-style:none;margin:1.6rem 0 0;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,11rem),1fr));gap:.8rem;counter-reset:f}
+.au-flow li{counter-increment:f;position:relative;padding:1.1rem 1rem;border-radius:16px;background:#fff;box-shadow:0 6px 24px rgba(0,0,0,.08);font-size:.9rem;line-height:1.45;color:var(--mut)}
+.au-flow li::before{content:counter(f);display:grid;place-items:center;width:1.6rem;height:1.6rem;margin-bottom:.6rem;border-radius:50%;background:var(--ac);color:#fff;font:700 .8rem var(--b)}
+.au-flow b{display:block;color:var(--ink);font:800 1.05rem var(--d);margin-bottom:.3rem}
+.au-flow span{display:block}
+.au-tech span{font:500 .88rem var(--b);padding:.4rem .85rem;border-radius:999px;border:1px solid var(--ln);background:#fff}
+html[data-th=dark] .au-flow li,html[data-th=dark] .au-tech span{background:#141519;box-shadow:0 6px 24px rgba(0,0,0,.5)}
