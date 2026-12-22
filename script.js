@@ -1317,7 +1317,7 @@
       try {
         const r = await fetch(AI_URL, { method: "POST", headers: { "Content-Type": "application/json" }, signal: ac.signal, body: JSON.stringify({ question: q, context: ctx.map((c) => ({ t: c.title, x: c.text })), history: aiHist.slice(-3) }) });
         if (r.status === 429) return { limited: true }; if (!r.ok) return null;
-        const j = await r.json(); return j && j.answer ? { text: String(j.answer) } : null;
+        const j = await r.json(); return j && j.answer ? { text: String(j.answer), searched: !!j.searched, sources: Array.isArray(j.sources) ? j.sources.slice(0, 3) : [] } : null;
       } catch (e) { return null; } finally { clearTimeout(to); }
     };
     const direct = (h) => ({ t: h.c.text, b: [B("See " + (h.c.title.length > 26 ? h.c.title.slice(0, 24) + "..." : h.c.title), "#" + h.c.id)], n: DEFAULT });
@@ -1328,9 +1328,9 @@
       const sem = ok && embState === "ready", hits = sem ? await semRank(q, 4) : kwRank(q, 4), top = hits[0], s = top ? top.s : 0;
       const strong = sem ? s >= DIRECT : false, usable = sem ? s >= MINSIM : s >= 0.25;
       if (AI_ON && !strong) {
-        try { if (!sessionStorage.getItem("aura-ai-note")) { sessionStorage.setItem("aura-ai-note", "1"); add("fri-b ap-sys", "Heads up: when I can't answer from my own knowledge, your question is sent to Google Gemini through a small server to get an answer. Please don't share personal details."); } } catch (e) {}
+        try { if (!sessionStorage.getItem("aura-ai-note")) { sessionStorage.setItem("aura-ai-note", "1"); add("fri-b ap-sys", "Heads up: when I can't answer from my own knowledge, your question is sent to Google Gemini through a small server, which may also search the web, to get an answer. Please don't share personal details."); } } catch (e) {}
         const r = await askAI(q, hits.map((h) => h.c));
-        if (r && r.text) { aiHist.push({ q, a: r.text.slice(0, 200) }); return { t: r.text + "\n\n(Answered with AI. Double-check anything important.)", b: top && s >= MINSIM ? [B("See " + (top.c.title.length > 26 ? top.c.title.slice(0, 24) + "..." : top.c.title), "#" + top.c.id)] : undefined, n: DEFAULT }; }
+        if (r && r.text) { aiHist.push({ q, a: r.text.slice(0, 200) }); const src = (r.sources || []).map((x) => U(x.title.length > 28 ? x.title.slice(0, 26) + "..." : x.title, x.url)); const pg = top && s >= MINSIM ? [B("See " + (top.c.title.length > 26 ? top.c.title.slice(0, 24) + "..." : top.c.title), "#" + top.c.id)] : []; return { t: r.text + "\n\n(" + (r.searched ? "Answered with AI and a web search" : "Answered with AI") + ". Double-check anything important.)", b: [...src, ...pg].length ? [...src, ...pg] : undefined, n: DEFAULT }; }
         if (r && r.limited) return { t: "I'm getting a lot of questions right now. Please try again in a minute.", n: DEFAULT };
       }
       return usable ? direct(top) : null;
