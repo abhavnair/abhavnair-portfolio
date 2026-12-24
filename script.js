@@ -1226,6 +1226,7 @@
     function clearChat() {
       aiHist.length = 0;
       aiHist = [];
+      cloudApproved = false;
       hist.length = 0; hp = 0; inp.value = "";
       activeRequest?.abort();
       busy = false;
@@ -1310,7 +1311,7 @@
     const AI_ON = /^https:\/\//.test(AI_URL);
     const EMB_LIB = "https://cdn.jsdelivr.net/npm/@xenova/transformers@2.17.2", EMB_MODEL = "Xenova/all-MiniLM-L6-v2";
     const DIRECT = 0.7, MINSIM = 0.42; // similarity: answer straight from the page above DIRECT, use AI between MINSIM and DIRECT
-    let chunks = null, vecs = null, embedder = null, embState = "idle", loadP = null, aiCalls = 0; let aiHist = [], activeRequest = null;
+    let chunks = null, vecs = null, embedder = null, embState = "idle", loadP = null, aiCalls = 0; let aiHist = [], activeRequest = null, cloudApproved = false;
     const cln = (s) => (s || "").replace(/\s+/g, " ").trim();
     const buildChunks = () => {
       const out = [], push = (id, title, text) => { text = cln(text); if (text.length > 25) out.push({ id, title: cln(title), text: text.slice(0, 520) }); };
@@ -1362,7 +1363,23 @@
       const strong = sem ? s >= DIRECT : false, usable = sem ? s >= MINSIM : s >= 0.25;
       if (session !== aiHist) return null;
       if (AI_ON && !strong) {
-        try { if (!sessionStorage.getItem("aura-ai-note")) { sessionStorage.setItem("aura-ai-note", "1"); add("fri-b ap-sys", "Heads up: when I can't answer from my own knowledge, your question is sent to Google Gemini through a small server, which may also search the web, to get an answer. Please don't share personal details."); } } catch (e) {}
+        // A previous notice or microphone permission is not consent for cloud processing.
+        if (!cloudApproved) {
+          let approved = false;
+          try {
+            approved = window.confirm(
+              "Allow cloud assistance for this chat?\n\n" +
+              "When needed, Aura sends your question, up to four portfolio excerpts and up to three recent AI exchanges to Google Gemini through Cloudflare. " +
+              "Web searches may send your question to Tavily. Avoid sensitive information.\n\n" +
+              "OK allows cloud requests until you clear chat or reload. Cancel skips this request."
+            ) === true;
+          } catch { /* Keep cloud requests disabled when the prompt is unavailable. */ }
+          if (session !== aiHist) return null;
+          if (!approved) {
+            return usable ? direct(top) : { t: "I skipped the cloud request. I couldn't find a local answer.", n: DEFAULT };
+          }
+          cloudApproved = true;
+        }
         const r = await askAI(q, s >= MINSIM ? hits.map((h) => h.c) : []);
         if (session !== aiHist) return null;
         if (r && r.text) { aiHist.push({ q, a: r.text.slice(0, 200) }); const src = (r.sources || []).map((x) => U(x.title.length > 28 ? x.title.slice(0, 26) + "..." : x.title, x.url)); const pg = top && s >= MINSIM ? [B("See " + (top.c.title.length > 26 ? top.c.title.slice(0, 24) + "..." : top.c.title), "#" + top.c.id)] : []; return { t: r.text + "\n\n(" + (r.searched ? "Answered with AI and a web search" : "Answered with AI") + ". Double-check anything important.)", b: [...src, ...pg].length ? [...src, ...pg] : undefined, n: DEFAULT }; }
@@ -1370,7 +1387,7 @@
       }
       return usable ? direct(top) : null;
     };
-    window.__auraWarm = () => { const c = navigator.connection; if (embState !== "idle" || (c && (c.saveData || /(^|-)2g|3g/.test(c.effectiveType || "")))) return; (window.requestIdleCallback || setTimeout)(() => loadEmb(), 1200); };
+    window.__auraWarm = () => { const c = navigator.connection; if (embState !== "idle" || (c && (c.saveData || /(^|-)2g|3g/.test(c.effectiveType || "")))) return; if (window.requestIdleCallback) requestIdleCallback(() => loadEmb(), { timeout: 1200 }); else setTimeout(loadEmb, 1200); };
 
     // Aura looks toward the cursor
     if (!isTouch) addEventListener("pointermove", (e) => {
