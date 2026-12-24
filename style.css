@@ -838,3 +838,16 @@ html[data-th=dark] .m3-ctl button{color:#fff;border-color:rgba(255,255,255,.16)}
 html[data-th=dark] .m3-card.noimg{background:linear-gradient(160deg,#122c27,#0b1a5a)}
 .m3-card h4{font-size:1.2rem}
 .rs-sub{font:500 clamp(1.05rem,2vw,1.4rem)/1.3 var(--d)!important;color:var(--ink)!important;margin:-.4rem 0 .2rem!important}
+
+/* v38: "Have Aura Show You Around?" button in the top bar */
+.tourbtn{display:inline-flex;align-items:center;gap:.45rem;flex:none;padding:.42rem .95rem;border-radius:999px;border:1px solid var(--ac);background:var(--ac);color:#fff;font:600 .82rem var(--b);white-space:nowrap;cursor:pointer;box-shadow:0 6px 18px rgba(31,111,197,.28);animation:tbpulse 3s ease-in-out infinite;transition:transform .2s,background .2s}
+.tourbtn:hover{transform:translateY(-2px)}
+.tourbtn i{font-style:normal}
+.tourbtn .tb-s,.tourbtn .tb-b{display:none}
+.tourbtn.on{background:#0f1013;border-color:#0f1013;animation:none}
+.tourbtn.on .tb-a,.tourbtn.on .tb-s{display:none}.tourbtn.on .tb-b{display:inline}
+@keyframes tbpulse{0%,100%{box-shadow:0 6px 18px rgba(31,111,197,.28),0 0 0 0 rgba(31,111,197,.45)}50%{box-shadow:0 6px 18px rgba(31,111,197,.28),0 0 0 9px rgba(31,111,197,0)}}
+@media(max-width:1180px){.tourbtn:not(.on) .tb-a{display:none}.tourbtn:not(.on) .tb-s{display:inline}}
+@media(max-width:560px){.tourbtn{padding:.36rem .75rem;font-size:.74rem}#scene{display:none}}
+@media(prefers-reduced-motion:reduce){.tourbtn{animation:none}}
+body.ap-tour .fri-nudge{display:none}
