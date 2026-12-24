@@ -1157,7 +1157,7 @@
       // help, small talk, utilities
       if (/^(help|commands|menu|what can i ask|features|abilities|capabilities)\??$/.test(t) || /\b(what (all )?(can|could|do) you (do|know|offer|help)|what are you (capable|able)|your (features|commands|abilities|capabilities|skills|powers)|list (all )?(your |the )?(features|commands|abilities|capabilities)|everything you can do|how can you help|what (can|should) i (ask|say|type))\b/.test(t)) return { t: "Here is everything I can do:\n\nABOUT ABHAV\n- His projects (Project ANCHOR, Flux Dock, Wireless Power Transfer, Nanorobotics, EcoCollect, Hosp-Ease, The Web Scraper)\n- Experience, MUN chairing, global work, skills, education and Harvard\n- How to contact him, and open his LinkedIn, GitHub, Instagram, Medium, email or WhatsApp\n\nMATHS\n- Arithmetic with brackets, powers, percentages, roots, factorials and trig\n- Percent of, percent change, GCD, LCM, primes, average, median, Fibonacci\n- Equations: solve x + 5 = 12, solve x^2 - 5x + 6 = 0\n- Binary and hex, tips and GST, simple interest, areas\n- Unit conversions: km, miles, kg, lb, metres, feet, litres, gallons, Celsius, Fahrenheit\n\nFUN\n- 30 jokes, riddles, fun facts and quotes\n- A 5-question quiz with scoring\n- Rock paper scissors, coin flip, dice, random numbers, magic 8-ball\n\nKNOWLEDGE\n- AI, LLMs, machine learning, neural networks, cloud, IoT, blockchain, cybersecurity\n- Coding: Python, JavaScript, HTML, CSS, Git, APIs\n- Electronics: ESP32, MOSFETs, power electronics, wireless charging, EVs, solar\n- ESG, sustainability, SDGs, net zero, CSR, climate and the circular economy\n- Science, geography, about 50 capitals, India, Kerala and Onam\n- Study tips, productivity, public speaking and healthy habits\n\nTOOLS\n- Timers (set a timer for 30 seconds)\n- Today's date and time, countdowns (days until Christmas), what day any date falls on\n- Text tools: reverse, uppercase, lowercase, palindromes, word and letter counts\n\nCONTROL THE SITE\n- Dark or light mode, sound on or off, 3D mode on or off\n- Jump to any section (go to projects), or scroll to the top\n\nMEMORY\n- Remember your name, learn answers you teach her (teach: question = answer), or forget it all\n\nOTHER\n- Small talk, greetings by time of day, up-arrow to bring back earlier questions\n- I fly around the page every 10 seconds and wave. Click me to chat.\n\nI answer from this portfolio first and use Gemini when needed. Teach me anything I'm missing.", b: [B("Meet Aura", "#aura")], n: ["Tell me a joke", "Quiz me", "Solve x + 5 = 12", "Set a timer for 30 seconds"] };
       if (/\b(i'?m bored|im bored|bored)\b/.test(t)) return { t: "Let's fix that! I can tell you a joke, quiz you, play rock-paper-scissors or share a riddle. What sounds good?", n: ["Tell me a joke", "Quiz me", "Riddle", "Rock paper scissors"] };
-      if (/\b(clear|reset) (the )?chat\b|\bclear screen\b/.test(t)) return { t: "Chat cleared.", n: DEFAULT, run: () => setTimeout(() => { msgs.querySelectorAll(".fri-u,.fri-b").forEach((e, k, a) => { if (k < a.length - 1) e.remove(); }); }, 0) };
+      if (/\b(clear|reset) (the )?chat\b|\bclear screen\b/.test(t)) return { clearChat: true };
       if (/\b(who (made|built|created|designed) you|your (creator|developer|maker))\b/.test(t)) return { t: "Abhav Rajit Nair built me and this website. I'm his personal AI assistant, written in plain JavaScript and living in your browser.", n: DEFAULT };
       if (/\b(i love you|love you|you'?re (great|amazing|awesome|cute|smart)|good bot|well done)\b/.test(t)) return { t: "Aww, thank you! That made my antenna glow.", n: DEFAULT };
       if (/\b(are you (real|alive|human|sentient)|do you (have )?feelings)\b/.test(t)) return { t: "I'm an AI assistant, so I don't have feelings, but I do try my best to be helpful.", n: DEFAULT };
@@ -1194,14 +1194,27 @@
       chipsEl.innerHTML = "";
       list.forEach((t) => { const c = document.createElement("button"); c.type = "button"; c.textContent = t; c.addEventListener("click", () => ask(t)); chipsEl.appendChild(c); });
     };
+    const safeWebLink = (value) => {
+      if (typeof value !== "string" || !/^https?:\/\//i.test(value) || /[\s\\\u0000-\u001f\u007f]/.test(value)) return null;
+      try {
+        const url = new URL(value);
+        return (url.protocol === "https:" || url.protocol === "http:") && !url.username && !url.password ? url.href : null;
+      } catch { return null; }
+    };
     const say = (a) => {
       const d = add("fri-b", a.t);
       if (a.b && a.b.length) {
         const r = document.createElement("div"); r.className = "fri-act";
         a.b.forEach((x) => {
           const l = document.createElement("a"); l.textContent = x.t;
-          if (x.h) { l.href = x.h; l.addEventListener("click", (e) => { e.preventDefault(); if (matchMedia("(max-width:720px)").matches) toggle(false); goHash(x.h); }); }
-          else { l.href = x.u; if (!/^mailto:/.test(x.u)) { l.target = "_blank"; l.rel = "noopener"; } }
+          if (x.h) { if (typeof x.h !== "string" || !x.h.startsWith("#")) return; l.href = x.h; l.addEventListener("click", (e) => { e.preventDefault(); if (matchMedia("(max-width:720px)").matches) toggle(false); goHash(x.h); }); }
+          else if (x.u === MAIL) l.href = MAIL;
+          else if (x.u === "Project-ANCHOR.pdf") l.href = "Project-ANCHOR.pdf";
+          else {
+            const url = safeWebLink(x.u);
+            if (!url) return;
+            l.href = url; l.target = "_blank"; l.rel = "noopener";
+          }
           r.appendChild(l);
         });
         d.appendChild(r);
@@ -1209,13 +1222,27 @@
       setChips(a.n || DEFAULT); down();
       if (d.offsetHeight > msgs.clientHeight - 20) msgs.scrollTop = Math.max(0, d.offsetTop - msgs.offsetTop - 8);
     };
+    // Replacing the history invalidates pending replies without resetting the request limit.
+    function clearChat() {
+      aiHist.length = 0;
+      aiHist = [];
+      hist.length = 0; hp = 0; inp.value = "";
+      activeRequest?.abort();
+      busy = false;
+      msgs.querySelectorAll(".fri-u,.fri-b").forEach(node => node.remove());
+      form.dispatchEvent(new Event("aura:cleared"));
+      say({ t: "Chat cleared.", n: DEFAULT });
+    }
     function ask(text) {
       text = (text || "").trim().slice(0, 120);
+      if (/^(?:(?:clear|reset) (?:the )?chat|clear screen)[.!?]*$/i.test(text)) return clearChat();
       if (!text || busy) return;
+      const session = aiHist;
       busy = true; add("fri-u", text); chipsEl.innerHTML = ""; setPose("think");
       const ty = add("fri-b fri-ty"); ty.innerHTML = "<i></i><i></i><i></i>";
       const a = reply(text);
-      const go = (r, ms) => setTimeout(() => { ty.remove(); setPose("talk", Math.min(2400, 600 + r.t.length * 12)); say(r); busy = false; if (r.run) r.run(); }, ms);
+      if (a.clearChat) return clearChat();
+      const go = (r, ms) => setTimeout(() => { if (session !== aiHist) return; ty.remove(); setPose("talk", Math.min(2400, 600 + r.t.length * 12)); say(r); busy = false; if (r.run) r.run(); }, ms);
       if ((a === FALLBACK || /^I don't know that one yet/.test(a.t)) && window.__auraSmart) window.__auraSmart(text).then((r) => go(r || a, 60), () => go(a, 60));
       else go(a, rm ? 100 : 650);
     }
@@ -1283,7 +1310,7 @@
     const AI_ON = /^https:\/\//.test(AI_URL);
     const EMB_LIB = "https://cdn.jsdelivr.net/npm/@xenova/transformers@2.17.2", EMB_MODEL = "Xenova/all-MiniLM-L6-v2";
     const DIRECT = 0.7, MINSIM = 0.42; // similarity: answer straight from the page above DIRECT, use AI between MINSIM and DIRECT
-    let chunks = null, vecs = null, embedder = null, embState = "idle", loadP = null, aiCalls = 0; const aiHist = [];
+    let chunks = null, vecs = null, embedder = null, embState = "idle", loadP = null, aiCalls = 0; let aiHist = [], activeRequest = null;
     const cln = (s) => (s || "").replace(/\s+/g, " ").trim();
     const buildChunks = () => {
       const out = [], push = (id, title, text) => { text = cln(text); if (text.length > 25) out.push({ id, title: cln(title), text: text.slice(0, 520) }); };
@@ -1318,23 +1345,26 @@
     const semRank = async (q, k) => { const qv = await embedOne(q); return vecs.map((v, i) => { let s = 0; for (let j = 0; j < v.length; j++) s += v[j] * qv[j]; return { c: chunks[i], s }; }).sort((a, b) => b.s - a.s).slice(0, k); };
     const askAI = async (q, ctx) => {
       if (aiCalls >= 25) return { limited: true }; aiCalls++;
-      const ac = new AbortController(), to = setTimeout(() => ac.abort(), 14000);
+      const ac = activeRequest = new AbortController(), to = setTimeout(() => ac.abort(), 14000);
       try {
         const r = await fetch(AI_URL, { method: "POST", headers: { "Content-Type": "application/json" }, signal: ac.signal, body: JSON.stringify({ question: q, context: ctx.map((c) => ({ t: c.title, x: c.text })), history: aiHist.slice(-3) }) });
         if (r.status === 429) return { limited: true }; if (!r.ok) return null;
-        const j = await r.json(); return j && j.answer ? { text: String(j.answer), searched: !!j.searched, sources: Array.isArray(j.sources) ? j.sources.slice(0, 3) : [] } : null;
-      } catch (e) { return null; } finally { clearTimeout(to); }
+        const j = await r.json(); return j && j.answer ? { text: String(j.answer), searched: !!j.searched, sources: Array.isArray(j.sources) ? j.sources.filter(x => x && typeof x.title === "string" && safeWebLink(x.url)).slice(0, 3) : [] } : null;
+      } catch (e) { return null; } finally { clearTimeout(to); if (activeRequest === ac) activeRequest = null; }
     };
     const direct = (h) => ({ t: h.c.text, b: [B("See " + (h.c.title.length > 26 ? h.c.title.slice(0, 24) + "..." : h.c.title), "#" + h.c.id)], n: DEFAULT });
     window.__auraSmart = async (q) => {
+      const session = aiHist;
       if (!chunks) chunks = buildChunks();
-      const slow = setTimeout(() => { if (embState === "loading") add("fri-b ap-sys", "Warming up my smarter brain. This only happens once."); }, 3500);
+      const slow = setTimeout(() => { if (session === aiHist && embState === "loading") add("fri-b ap-sys", "Warming up my smarter brain. This only happens once."); }, 3500);
       const ok = await Promise.race([loadEmb(), new Promise((r) => setTimeout(() => r(false), 14000))]); clearTimeout(slow);
       const sem = ok && embState === "ready", hits = sem ? await semRank(q, 4) : kwRank(q, 4), top = hits[0], s = top ? top.s : 0;
       const strong = sem ? s >= DIRECT : false, usable = sem ? s >= MINSIM : s >= 0.25;
+      if (session !== aiHist) return null;
       if (AI_ON && !strong) {
         try { if (!sessionStorage.getItem("aura-ai-note")) { sessionStorage.setItem("aura-ai-note", "1"); add("fri-b ap-sys", "Heads up: when I can't answer from my own knowledge, your question is sent to Google Gemini through a small server, which may also search the web, to get an answer. Please don't share personal details."); } } catch (e) {}
         const r = await askAI(q, s >= MINSIM ? hits.map((h) => h.c) : []);
+        if (session !== aiHist) return null;
         if (r && r.text) { aiHist.push({ q, a: r.text.slice(0, 200) }); const src = (r.sources || []).map((x) => U(x.title.length > 28 ? x.title.slice(0, 26) + "..." : x.title, x.url)); const pg = top && s >= MINSIM ? [B("See " + (top.c.title.length > 26 ? top.c.title.slice(0, 24) + "..." : top.c.title), "#" + top.c.id)] : []; return { t: r.text + "\n\n(" + (r.searched ? "Answered with AI and a web search" : "Answered with AI") + ". Double-check anything important.)", b: [...src, ...pg].length ? [...src, ...pg] : undefined, n: DEFAULT }; }
         if (r && r.limited) return { t: "I'm getting a lot of questions right now. Please try again in a minute.", n: DEFAULT };
       }
@@ -1481,14 +1511,39 @@
   };
   const stopAll = () => { spkId++; try { synth?.cancel(); } catch (e) {} };
   const endSpoken = (why) => { spoken = false; autoListen = true; misses = 0; try { sm.setAttribute("aria-pressed", false); } catch (e) {} if (why) post(why, [], true); };
+  const voiceNotice = "Your browser may process audio online. Aura may send your transcript and recent chat context to Gemini and use web search. Avoid personal details. ";
+  let micApproved = false;
+  const cancelCapture = () => {
+    const current = rec; rec = null;
+    try { current?.abort(); } catch {}
+    mic.setAttribute("aria-pressed", false);
+  };
+  form.addEventListener("aura:cleared", () => { cancelCapture(); stopAll(); });
   const listen = (auto) => {
+    if (auto && (!spoken || !autoListen || !isOpen() || rec)) return;
     if (!SR) { if (auto) { autoListen = false; return; } return post("Your browser doesn't support voice input. Try Chrome, Edge or Safari. You can still type, and I can read replies aloud.", [], true); }
     if (rec) { try { rec.stop(); } catch (e) {} return; }
+    if (!spoken && !micApproved) {
+      if (!window.confirm(voiceNotice + "Enable the mic for this page? Review each transcript before sending.")) return;
+      micApproved = true;
+    }
     stopAll(); heard = false;
     let r; try { r = new SR(); } catch (e) { return; }
     rec = r; r.lang = /^en/i.test(navigator.language || "") ? navigator.language : "en-US"; r.interimResults = false; r.maxAlternatives = 1; r.continuous = false;
-    r.onresult = (e) => { heard = true; misses = 0; const t = e.results[0][0].transcript; send(t); };
+    const handsFree = spoken;
+    r.onresult = (e) => {
+      if (rec !== r || !isOpen()) return;
+      heard = true; misses = 0;
+      const transcript = e.results[0][0].transcript.trim();
+      if (!transcript) return;
+      if (handsFree && spoken && autoListen) send(transcript);
+      else if (!handsFree) {
+        const reviewed = window.prompt("Review or edit your message. OK sends it to Aura. Cancel discards it.", transcript);
+        if (reviewed?.trim() && rec === r && isOpen()) send(reviewed.trim());
+      }
+    };
     r.onerror = (e) => {
+      if (rec !== r) return;
       const code = e.error || "";
       if (code === "not-allowed" || code === "service-not-allowed" || code === "audio-capture") {
         autoListen = false; heard = true; // fatal: stop the loop
@@ -1497,6 +1552,7 @@
       } else if (code === "network") { autoListen = false; heard = true; post("Voice input needs an internet connection. You can type instead.", [], true); if (spoken) endSpoken(); }
     };
     r.onend = () => {
+      if (rec !== r) return;
       rec = null; try { mic.setAttribute("aria-pressed", false); } catch (e) {}
       if (!heard && spoken) { misses++; if (misses >= 2) endSpoken("I didn't hear anything, so I turned spoken mode off. Tap Spoken mode to start again."); else if (autoListen && isOpen()) setTimeout(() => { if (spoken && !rec && isOpen()) listen(true); }, 600); }
     };
@@ -1516,7 +1572,9 @@
   const mic = tool("Mic", () => { if (rec) { try { rec.stop(); } catch (e) {} } else { autoListen = true; listen(false); } }, false);
   const sm = tool("Spoken mode", (b) => {
     unlock();
-    if (spoken) { endSpoken(); setVoice(false); try { rec?.stop(); } catch (e) {} stopAll(); return; }
+    if (spoken) { endSpoken(); setVoice(false); cancelCapture(); stopAll(); return; }
+    if (!window.confirm(voiceNotice + "Start hands-free mode? Aura will automatically listen after replies and send each transcript until you turn Spoken mode off.")) return;
+    if (rec) cancelCapture();
     spoken = true; autoListen = true; misses = 0; b.setAttribute("aria-pressed", true); setVoice(true);
     if (!synth) { post("This browser can't speak replies, but you can still use the mic.", [], true); }
     speak("Spoken mode is on. Go ahead and ask me something.", () => { if (spoken && isOpen() && !rec) setTimeout(() => listen(true), 350); });
@@ -1676,6 +1734,7 @@
   document.addEventListener("submit", (e) => {
     if (e.target !== form) return;
     const raw = inp.value.trim(); if (!raw) return;
+    if (/^(?:(?:clear|reset) (?:the )?chat|clear screen)[.!?]*$/i.test(raw)) return;
     const t = raw.toLowerCase().replace(/[.?!]+$/, ""), fn = command(t) || command(fix(t));
     if (!fn) { inp.value = fix(raw); return; }
     e.preventDefault(); e.stopPropagation(); inp.value = ""; bubble("fri-u", raw); fn();
@@ -1688,7 +1747,7 @@
     keys = [...keys, e.key.toLowerCase()].slice(-10); if (keys.join(" ") === KONAMI) party();
     if (e.altKey && e.code === "KeyA") { e.preventDefault(); btn.click(); }
     if (e.altKey && e.code === "KeyM") { e.preventDefault(); openPanel(); listen(); }
-    if (e.key === "Escape") { if (document.body.classList.contains("ap-tour")) endTour(); stopAll(); try { rec?.stop(); } catch (e) {} }
+    if (e.key === "Escape") { if (document.body.classList.contains("ap-tour")) endTour(); stopAll(); cancelCapture(); }
     if (e.key === "Tab" && isOpen()) {
       const f = [...panel.querySelectorAll("button,input,a[href]")].filter((x) => x.offsetParent !== null || x.getClientRects().length);
       const i = f.indexOf(document.activeElement), n = e.shiftKey ? (i <= 0 ? f.length - 1 : i - 1) : (i + 1) % f.length;
