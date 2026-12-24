@@ -791,6 +791,7 @@
       { k: [/\b(location|based in|which city|kerala|thiruvananthapuram|trivandrum)\b/, /\bwhere (does|is) (he|abhav) (live|based|from)\b/], t: "Abhav is based in Thiruvananthapuram, Kerala, India.", b: [B("Open the map", "#gm")], n: ["Show the map", "How can I contact him?"] },
       { k: [/\b(his|abhav'?s?) (numbers|stats|impact)\b|\bhow many (mun|conferences|committees|delegates|students)\b|\b(380|76,?000|10,?000)\b/], t: "A few numbers: 60+ MUN conferences chaired, a record 380 delegates in a single UN committee, 10,000+ students impacted, and a Millennium Fellowship pool of 76,000+ applicants with under 7.2% accepted.", b: [B("See numbers", "#numbers")], n: ["Where has he chaired?", "Tell me about the Millennium Fellowship"] },
       { k: [/\b(map|places?|countries|travel\w*|been to|global|world)\b/], t: "The map in Global work shows where Abhav has worked and connected: the UAE, New York, Harvard, and partner universities in Europe and Southeast Asia, with an India view for the institutions where he chaired. Click a place to jump to its entry.", b: [B("Open the map", "#gm")], n: ["Where has he chaired?", "Tell me about the IOY role"] },
+      { k: [/\b(research|paper|publications?|published|zenodo|doi|orcid|working paper|journal|medium articles?|articles?|blog)\b/], t: "Abhav wrote a research working paper, \"When Rules Answer Too Soon: Evaluating Retrieval and Cloud Escalation in a Browser-Based Assistant\", published on Zenodo (DOI 10.5281/zenodo.25568098). His ORCID is 0009-0006-5794-1145, and his Medium articles on AI and ESG are in the Research and Publications section.", b: [B("See research", "#research"), U("Zenodo paper", "https://zenodo.org/records/25568098"), U("ORCID", "https://orcid.org/0009-0006-5794-1145"), U("Medium", "https://medium.com/@abhavnairofficial")], n: ["Show his projects", "How can I contact him?"] },
       { k: [/\b(cv|resume|r\u00e9sum\u00e9)\b/], t: "I don't have a CV to share here. The Experience and Skills sections cover the same ground, or you can email Abhav directly.", b: [B("See experience", "#path"), U("Email", MAIL)], n: ["What are his skills?"] },
       { k: [/\b(thank\w*|thx|great|cool|nice|awesome)\b/], t: "You're welcome! Ask me anything else about Abhav.", n: DEFAULT },
       { k: [/\b(bye|goodbye|see you)\b/], t: "Bye! Come back any time.", n: DEFAULT }
@@ -1083,7 +1084,7 @@
     let quiz = null, riddle = null, lastJoke = false;
     const MORE = ["Another joke", "Fun fact", "Quiz me", "Riddle"];
     const quizAsk = () => { const q = quiz.qs[quiz.i]; return { t: "Question " + (quiz.i + 1) + " of " + quiz.qs.length + ": " + q[0] + "\n" + q[1].map((o, k) => "ABCD"[k] + ") " + o).join("\n"), n: ["A", "B", "C", "D", "Stop quiz"] }; };
-    const SECT = { projects: "#work", project: "#work", work: "#work", "global work": "#global", global: "#global", map: "#global", experience: "#path", path: "#path", skills: "#skills", contact: "#contact", about: "#story", story: "#story", aura: "#aura", home: "#hero", top: "#hero", hero: "#hero" };
+    const SECT = { projects: "#work", project: "#work", work: "#work", "global work": "#global", global: "#global", map: "#global", experience: "#path", path: "#path", skills: "#skills", contact: "#contact", about: "#story", story: "#story", aura: "#aura", research: "#research", publications: "#research", paper: "#research", articles: "#research", home: "#hero", top: "#hero", hero: "#hero" };
     const BTN = (id) => { const b = document.getElementById(id); if (b) b.click(); return b; };
     const ext = (raw, q) => {
       const t = raw.toLowerCase().trim();
@@ -1293,7 +1294,8 @@
       document.querySelectorAll("#global .tl li").forEach((li) => { const t = cln(li.querySelector("h3")?.textContent); push(li.id || "global", t, cln(li.querySelector(".yr")?.textContent) + ": " + t + ". " + cln(li.querySelector("p")?.textContent)); });
       document.querySelectorAll("#path .plain li").forEach((li) => push("path", li.closest(".rv")?.querySelector("h3")?.textContent || "Experience", li.textContent));
       document.querySelectorAll("#skills .cols > div").forEach((d) => { const t = cln(d.querySelector("h3")?.textContent); push("skills", t, t + ": " + [...d.querySelectorAll(".chip")].map((c) => c.textContent).join(", ")); });
-      push("contact", "Contact", "Email abhavnairofficial@gmail.com. LinkedIn linkedin.com/in/abhavnair, GitHub github.com/abhavnair, Instagram @abhavnair, Medium @abhavnairofficial. Based in Thiruvananthapuram, Kerala, India.");
+      push("research", "Research working paper", "Research working paper by Abhav, When Rules Answer Too Soon: Evaluating Retrieval and Cloud Escalation in a Browser-Based Assistant, about Aura, his hybrid AI portfolio assistant. Published on Zenodo with DOI 10.5281/zenodo.25568098. ORCID 0009-0006-5794-1145. He also writes articles on AI and ESG on Medium.");
+      push("contact", "Contact", "Email abhavnairofficial@gmail.com. LinkedIn linkedin.com/in/abhavnair, GitHub github.com/abhavnair, Instagram @abhavnair, Medium @abhavnairofficial, ORCID 0009-0006-5794-1145. Based in Thiruvananthapuram, Kerala, India.");
       return out;
     };
     const STOPW = new Set("a an the is are was were of to in on at for and or with about what who how when where why does do did his he abhav me tell can you your it this that".split(" "));
@@ -1546,7 +1548,7 @@
   const flyTo = (x, y) => { fri.style.translate = `${x}px ${y}px`; sayEl.classList.toggle("flip", x > innerWidth / 2); };
 
   /* ---------- Guided tour ---------- */
-  const STOPS = [["story", "This is Abhav: engineering student, strategist and founder."], ["numbers", "His impact in numbers, including a record 380 delegates."], ["work", "Projects, from Project ANCHOR to the Flux Dock charging system."], ["global", "His global work, with a map you can click."], ["path", "Industry practicums, internships and education."], ["skills", "Skills across sustainability, analytics and governance."], ["contact", "And here is how to reach him. Thanks for flying with me!"]];
+  const STOPS = [["story", "This is Abhav: engineering student, strategist and founder."], ["numbers", "His impact in numbers, including a record 380 delegates."], ["work", "Projects, from Project ANCHOR to the Flux Dock charging system."], ["global", "His global work, with a map you can click."], ["path", "Industry practicums, internships and education."], ["skills", "Skills across sustainability, analytics and governance."], ["research", "His research working paper and Medium articles."], ["contact", "And here is how to reach him. Thanks for flying with me!"]];
   let run = 0;
   const endTour = () => { run++; document.body.classList.remove("ap-tour"); flyTo(0, 0); sayEl.hidden = true; stopAll(); };
   const tour = (i = 0, id = ++run) => {
@@ -1693,4 +1695,67 @@
       e.preventDefault(); f[n]?.focus();
     }
   });
+})();
+
+/* ===== Medium articles: 3D carousel (native scroll-snap for the swipe, transforms follow the scroll position) ===== */
+(() => {
+  // Medium articles, newest first. Fields: t = title, u = link, i = cover image (optional), d = date (optional), s = summary (optional).
+  const MEDIUM = [
+    { t: "The Camera Was Never Supposed to Know Your Password. Until Now.", u: "https://medium.com/@abhavnairofficial/the-camera-was-never-supposed-to-know-your-password-until-now-2fe4e85703a4", i: "medium/cover-1.jpg" },
+    { t: "The AI Productivity Illusion: Are We Actually Getting More Done?", u: "https://medium.com/@abhavnairofficial/the-ai-productivity-illusion-are-we-actually-getting-more-done-bad22c8c1523", i: "medium/cover-2.jpg" },
+    { t: "The Last Generation That Knows What Is Real", u: "https://medium.com/@abhavnairofficial/the-last-generation-that-knows-what-is-real-9b3784f9b959", i: "medium/cover-3.jpg" },
+    { t: "The Nvidia Question: When a Technology Company Becomes a National Security Interest", u: "https://medium.com/@abhavnairofficial/the-nvidia-question-when-a-technology-company-becomes-a-national-security-interest-ef695839f70e", i: "medium/cover-4.jpg" },
+    { t: "The Carbon Footprint of Intelligence: Is the AI Revolution Compatible with Net Zero?", u: "https://medium.com/@abhavnairofficial/the-carbon-footprint-of-intelligence-is-the-ai-revolution-compatible-with-net-zero-26bb3f0c2e9c", i: "medium/cover-5.jpg" },
+    { t: "The AI Race Has a Geography Problem: How America’s Political Shift Could Reshape the World’s Technological Future", u: "https://medium.com/@abhavnairofficial/the-ai-race-has-a-geography-problem-how-americas-political-shift-could-reshape-the-world-s-81c28240656b", i: "medium/cover-6.jpg" },
+    { t: "The AI Accountability Deficit: Who Takes Responsibility When Machines Make Decisions?", u: "https://medium.com/@abhavnairofficial/the-ai-accountability-deficit-who-takes-responsibility-when-machines-make-decisions-89564000393e" },
+  ];
+  const track = document.getElementById("m3t"); if (!track) return;
+  const rm = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const all = track.querySelector(".m3-all");
+  MEDIUM.forEach((a) => {
+    const c = document.createElement("a"); c.className = "m3-card"; c.href = a.u; c.target = "_blank"; c.rel = "noopener"; c.draggable = false;
+    const mk = (tag, cls, txt) => { const e = document.createElement(tag); if (cls) e.className = cls; e.textContent = txt; return e; };
+    if (a.i) { const f = document.createElement("img"); f.className = "m3-img"; f.src = a.i; f.alt = ""; f.loading = "lazy"; f.draggable = false; c.append(f); } else c.classList.add("noimg");
+    c.append(mk("span", "m3-src", "Medium"), mk("h4", "", a.t));
+    if (a.d) c.append(mk("span", "m3-date", a.d));
+    if (a.s) c.append(mk("p", "", a.s));
+    c.append(mk("span", "m3-go", "Read article \u2197"));
+    track.insertBefore(c, all);
+  });
+  const cards = [...track.children];
+  let ticking = false, centers = [], cw = 1;
+  const measure = () => { cw = cards[0].offsetWidth + 18; centers = cards.map((c) => c.offsetLeft + c.offsetWidth / 2); };
+  const idx = () => { const mid = track.scrollLeft + track.clientWidth / 2; let b = 0, bd = 1e9; centers.forEach((c, i) => { const d = Math.abs(c - mid); if (d < bd) { bd = d; b = i; } }); return b; };
+  const paint = () => {
+    ticking = false; const mid = track.scrollLeft + track.clientWidth / 2;
+    cards.forEach((c, i) => {
+      const d = Math.max(-2.2, Math.min(2.2, (centers[i] - mid) / cw)), a = Math.abs(d);
+      c.style.transform = "perspective(900px) translateZ(" + (-a * 70).toFixed(1) + "px) rotateY(" + (-d * 34).toFixed(2) + "deg) scale(" + (1 - Math.min(a, 1.6) * 0.07).toFixed(3) + ")";
+      c.style.opacity = (1 - Math.min(a, 2) * 0.26).toFixed(2);
+      c.style.zIndex = String(10 - Math.round(a * 2));
+      c.classList.toggle("on", a < 0.5);
+    });
+  };
+  const req = () => { if (!ticking) { ticking = true; requestAnimationFrame(paint); } };
+  const go = (i) => { i = Math.max(0, Math.min(cards.length - 1, i)); track.scrollTo({ left: centers[i] - track.clientWidth / 2, behavior: rm ? "auto" : "smooth" }); };
+  track.addEventListener("scroll", req, { passive: true });
+  addEventListener("resize", () => { measure(); req(); });
+  addEventListener("load", () => { measure(); req(); });
+  if (window.ResizeObserver) new ResizeObserver(() => { measure(); req(); }).observe(track);
+  document.querySelector(".m3-pv")?.addEventListener("click", () => go(idx() - 1));
+  document.querySelector(".m3-nx")?.addEventListener("click", () => go(idx() + 1));
+  track.addEventListener("keydown", (e) => { if (e.key === "ArrowRight") { e.preventDefault(); go(idx() + 1); } else if (e.key === "ArrowLeft") { e.preventDefault(); go(idx() - 1); } });
+  // mouse drag (touch and trackpads already scroll natively)
+  let down = false, sx = 0, sl = 0, moved = 0;
+  track.addEventListener("pointerdown", (e) => { if (e.pointerType !== "mouse" || e.button !== 0) return; down = true; moved = 0; sx = e.clientX; sl = track.scrollLeft; });
+  addEventListener("pointermove", (e) => { if (!down) return; const dx = e.clientX - sx; moved = Math.max(moved, Math.abs(dx)); if (moved > 5) track.classList.add("drag"); track.scrollLeft = sl - dx; });
+  addEventListener("pointerup", () => { if (!down) return; down = false; if (track.classList.contains("drag")) { track.classList.remove("drag"); go(idx()); } });
+  // a side card moves to the centre first; only the centred card opens its link
+  track.addEventListener("click", (e) => {
+    if (moved > 5) { e.preventDefault(); moved = 0; return; }
+    const c = e.target.closest(".m3-card"); if (!c) return; const i = cards.indexOf(c);
+    if (i !== idx()) { e.preventDefault(); go(i); }
+  });
+  measure(); paint();
+  requestAnimationFrame(() => { measure(); go(0); paint(); });
 })();
