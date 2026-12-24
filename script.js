@@ -1701,12 +1701,12 @@
 (() => {
   // Medium articles, newest first. Fields: t = title, u = link, i = cover image (optional), d = date (optional), s = summary (optional).
   const MEDIUM = [
-    { t: "The Camera Was Never Supposed to Know Your Password. Until Now.", u: "https://medium.com/@abhavnairofficial/the-camera-was-never-supposed-to-know-your-password-until-now-2fe4e85703a4", i: "medium/cover-1.jpg" },
-    { t: "The AI Productivity Illusion: Are We Actually Getting More Done?", u: "https://medium.com/@abhavnairofficial/the-ai-productivity-illusion-are-we-actually-getting-more-done-bad22c8c1523", i: "medium/cover-2.jpg" },
-    { t: "The Last Generation That Knows What Is Real", u: "https://medium.com/@abhavnairofficial/the-last-generation-that-knows-what-is-real-9b3784f9b959", i: "medium/cover-3.jpg" },
-    { t: "The Nvidia Question: When a Technology Company Becomes a National Security Interest", u: "https://medium.com/@abhavnairofficial/the-nvidia-question-when-a-technology-company-becomes-a-national-security-interest-ef695839f70e", i: "medium/cover-4.jpg" },
-    { t: "The Carbon Footprint of Intelligence: Is the AI Revolution Compatible with Net Zero?", u: "https://medium.com/@abhavnairofficial/the-carbon-footprint-of-intelligence-is-the-ai-revolution-compatible-with-net-zero-26bb3f0c2e9c", i: "medium/cover-5.jpg" },
-    { t: "The AI Race Has a Geography Problem: How America’s Political Shift Could Reshape the World’s Technological Future", u: "https://medium.com/@abhavnairofficial/the-ai-race-has-a-geography-problem-how-americas-political-shift-could-reshape-the-world-s-81c28240656b", i: "medium/cover-6.jpg" },
+    { t: "The Camera Was Never Supposed to Know Your Password. Until Now.", u: "https://medium.com/@abhavnairofficial/the-camera-was-never-supposed-to-know-your-password-until-now-2fe4e85703a4", i: "medium-covers/cover-1.jpg" },
+    { t: "The AI Productivity Illusion: Are We Actually Getting More Done?", u: "https://medium.com/@abhavnairofficial/the-ai-productivity-illusion-are-we-actually-getting-more-done-bad22c8c1523", i: "medium-covers/cover-2.jpg" },
+    { t: "The Last Generation That Knows What Is Real", u: "https://medium.com/@abhavnairofficial/the-last-generation-that-knows-what-is-real-9b3784f9b959", i: "medium-covers/cover-3.jpg" },
+    { t: "The Nvidia Question: When a Technology Company Becomes a National Security Interest", u: "https://medium.com/@abhavnairofficial/the-nvidia-question-when-a-technology-company-becomes-a-national-security-interest-ef695839f70e", i: "medium-covers/cover-4.jpg" },
+    { t: "The Carbon Footprint of Intelligence: Is the AI Revolution Compatible with Net Zero?", u: "https://medium.com/@abhavnairofficial/the-carbon-footprint-of-intelligence-is-the-ai-revolution-compatible-with-net-zero-26bb3f0c2e9c", i: "medium-covers/cover-5.jpg" },
+    { t: "The AI Race Has a Geography Problem: How America’s Political Shift Could Reshape the World’s Technological Future", u: "https://medium.com/@abhavnairofficial/the-ai-race-has-a-geography-problem-how-americas-political-shift-could-reshape-the-world-s-81c28240656b", i: "medium-covers/cover-6.jpg" },
     { t: "The AI Accountability Deficit: Who Takes Responsibility When Machines Make Decisions?", u: "https://medium.com/@abhavnairofficial/the-ai-accountability-deficit-who-takes-responsibility-when-machines-make-decisions-89564000393e" },
   ];
   const track = document.getElementById("m3t"); if (!track) return;
