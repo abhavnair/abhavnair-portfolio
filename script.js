@@ -1274,7 +1274,7 @@
       requestAnimationFrame(step);
     });
     const trip = async () => {
-      if (rm || open || busy || tripOn || document.hidden || document.body.classList.contains("loading") || document.body.classList.contains("menu")) return;
+      if (rm || open || busy || tripOn || document.hidden || document.body.classList.contains("ap-tour") || document.body.classList.contains("ap-game") || document.body.classList.contains("loading") || document.body.classList.contains("menu")) return;
       const me = ++tripId; tripOn = true; hold = false; nudge.classList.remove("on");
       const cs = getComputedStyle(fri), baseL = parseFloat(cs.left) || 12, baseB = parseFloat(cs.bottom) || 12, w = btn.offsetWidth, h = btn.offsetHeight, baseT = innerHeight - baseB - h;
       const tl = 24 + Math.random() * Math.max(10, innerWidth - w - 48), tt = 90 + Math.random() * Math.max(10, innerHeight - h - 190);
@@ -1458,7 +1458,15 @@
     confused: '<circle cx="82" cy="82" r="11" fill="#8fc0ff"/><circle cx="118" cy="86" r="6" fill="#8fc0ff"/>' + line("M90 106q6-7 11 0t11 0", 3.5) + txt("?"),
     party: line("M72 86q10-14 20 0M108 86q10-14 20 0") + '<path d="M84 96q16 22 32 0z" fill="#8fc0ff"/>' + txt("★"),
     yawn: line("M72 82h20M108 82h20") + '<ellipse cx="100" cy="104" rx="10" ry="13" fill="#8fc0ff"/>',
-    sleep: line("M72 86q10 8 20 0M108 86q10 8 20 0M94 105h12", 4) + txt("z")
+    sleep: line("M72 86q10 8 20 0M108 86q10 8 20 0M94 105h12", 4) + txt("z"),
+    wink: '<circle cx="82" cy="82" r="11" fill="#8fc0ff"/>' + line("M108 84q10-10 20 0") + line("M84 100q16 16 32 0", 4),
+    wow: '<circle cx="82" cy="80" r="14" fill="none" stroke="#8fc0ff" stroke-width="4"/><circle cx="82" cy="80" r="6" fill="#8fc0ff"/><circle cx="118" cy="80" r="14" fill="none" stroke="#8fc0ff" stroke-width="4"/><circle cx="118" cy="80" r="6" fill="#8fc0ff"/><ellipse cx="100" cy="106" rx="8" ry="11" fill="#8fc0ff"/>' + txt("!"),
+    love: ['82', '118'].map((x) => `<path d="M${x} 94C${+x - 20} 78 ${+x - 8} 66 ${x} 78 ${+x + 8} 66 ${+x + 20} 78 ${x} 94z" fill="#ff7aa8"/>`).join("") + line("M86 104q14 14 28 0", 4),
+    cool: '<rect x="62" y="70" width="34" height="20" rx="7" fill="#8fc0ff"/><rect x="104" y="70" width="34" height="20" rx="7" fill="#8fc0ff"/><path d="M96 78h8" stroke="#8fc0ff" stroke-width="4"/>' + line("M86 106q14 8 30-4", 4),
+    dizzy: [82, 118].map((x) => `<circle cx="${x}" cy="82" r="12" fill="none" stroke="#8fc0ff" stroke-width="3"/><circle cx="${x}" cy="82" r="5" fill="none" stroke="#8fc0ff" stroke-width="3"/>`).join("") + line("M82 106q6-8 12 0t12 0t12 0", 3.5) + txt("~"),
+    shy: line("M72 86q10-9 20 0M108 86q10-9 20 0") + '<ellipse cx="70" cy="100" rx="9" ry="5" fill="#ff7aa8" opacity=".75"/><ellipse cx="130" cy="100" rx="9" ry="5" fill="#ff7aa8" opacity=".75"/>' + line("M94 106q6 4 12 0", 3.5),
+    nervous: '<circle cx="82" cy="82" r="7" fill="#8fc0ff"/><circle cx="118" cy="82" r="7" fill="#8fc0ff"/>' + line("M84 106q8-6 16 0t16 0", 3.5) + '<path d="M146 62q6 10 0 14q-6-4 0-14z" fill="#8fc0ff"/>',
+    happy: line("M72 86q10-12 20 0M108 86q10-12 20 0") + line("M82 100q18 20 36 0", 4)
   };
   let emoT;
   const emote = (n, ms = 2600) => {
@@ -1622,22 +1630,138 @@
   };
   const flyTo = (x, y) => { fri.style.translate = `${x}px ${y}px`; sayEl.classList.toggle("flip", x > innerWidth / 2); };
 
-  /* ---------- Guided tour ---------- */
-  const STOPS = [["story", "This is Abhav: engineering student, strategist and founder."], ["numbers", "His impact in numbers, including a record 380 delegates."], ["work", "Projects, from Project ANCHOR to the Flux Dock charging system."], ["global", "His global work, with a map you can click."], ["path", "Industry practicums, internships and education."], ["skills", "Skills across sustainability, analytics and governance."], ["research", "His research working paper and Medium articles."], ["contact", "And here is how to reach him. Thanks for flying with me!"]];
-  let run = 0;
-  const endTour = () => { run++; document.body.classList.remove("ap-tour"); flyTo(0, 0); sayEl.hidden = true; stopAll(); };
-  const tour = (i = 0, id = ++run) => {
-    if (id !== run) return;
-    if (i >= STOPS.length) return endTour();
-    closePanel(); document.body.classList.add("ap-tour");
-    const [sec, words] = STOPS[i];
-    document.getElementById(sec).scrollIntoView({ behavior: rm ? "auto" : "smooth" });
-    flyTo(i % 2 ? Math.max(0, innerWidth - 110) : 10, -Math.round(innerHeight * 0.3));
-    say(words, [["Next", () => tour(i + 1)], ["Stop", endTour]], 0); beep(660, 880);
-    const here = ++step, go = () => setTimeout(() => { if (here === step && id === run) tour(i + 1, id); }, 1500);
-    if (voice) speak(words, go); else setTimeout(go, 4000);
+  /* ---------- Guided tour: the full Aura experience ---------- */
+  // Each stop: section id, how she flies in (mv), and what she says (text, emotion). Edit freely.
+  const TOUR = [
+    { id: "hero", mv: "zoomies", shout: "ZOOM ZOOM ZOOM!", lines: [["Ahem. Welcome aboard Flight Aura. Please keep your arms, legs and scroll wheel inside the page at all times.", "party"], ["I run on electricity and questionable confidence. Let's go!", "wink"]] },
+    { id: "story", mv: "loop", shout: "Wheeeee!", lines: [["This is Abhav: engineering student, strategist and founder. Yes, all at once. I'm tired just reading it.", "wow"], ["He also designed a wireless charging dock. I still need a cable. We don't talk about it.", "cool"]] },
+    { id: "numbers", mv: "dive", shout: "INCOMING!", lines: [["60+ Model UN conferences chaired. A record 380 delegates in a single UN committee. I get nervous when two people talk to me at once.", "nervous"], ["Over 10,000 students impacted. Honestly, I'm just here for the sparkles.", "love"]] },
+    { id: "logos", mv: "backflip", shout: "Check this out!", lines: [["Associated with the UN, ISRO, UNESCO, the WHO and more. The name-dropping level here is expert.", "cool"]] },
+    { id: "work", mv: "peek", shout: "Peekaboo!", lines: [["Projects! The first one is me. Yes, I'm a project. I'm trying not to make it weird.", "shy"], ["Then there's Project ANCHOR from the Harvard Youth Leadership Summit, and Flux Dock: a charging pad hidden under the surface that lifts up when a vehicle arrives. Peak engineering.", "wow"]] },
+    { id: "global", mv: "orbit", shout: "Around the world!", lines: [["Global work: a Harvard summit delegate, a UN Millennium Fellow, ambassador roles and a Secretary-General job.", "wow"], ["There's a clickable map right here. Go on, click it. Nobody ever clicks the map.", "wink"]] },
+    { id: "path", mv: "wobble", shout: "Whoa, so heavy!", lines: [["Practicums with TCS, Siemens Mobility, Mastercard, Deloitte and JPMorgan. This resume is heavy. I can barely fly straight.", "dizzy"], ["And an Electrical and Computer Engineering degree on top. Brains and wires.", "happy"]] },
+    { id: "skills", mv: "upside", shout: "Upside down!", lines: [["Python, Power BI, Excel, ESG strategy, Responsible AI and Model UN procedure. Also Malayalam, German, French and Spanish.", "cool"], ["I speak fluent beep. It's less marketable.", "laugh"]] },
+    { id: "aura", mv: "bounce", shout: "Boing boing!", lines: [["And this is my section. I'm not nervous. You're nervous.", "shy"], ["Read my case study. It has my best angles.", "love"]] },
+    { id: "research", mv: "spin", shout: "Science!", lines: [["Abhav wrote a research paper about me. I'm basically famous. It's on Zenodo with a DOI and everything.", "wow"], ["And his Medium articles are in the 3D carousel. Swipe it. It's fun.", "party"]] },
+    { id: "contact", mv: "finale", shout: "Grand finale!", lines: [["That's the tour! Email, LinkedIn, WhatsApp and more are right here. Say hi to Abhav.", "party"], ["Aura out. *drops mic*", "cool"]] }
+  ];
+  const tourBtn = document.getElementById("tourbtn");
+  let run = 0, step = 0, anims = [], pos = [0, 0];
+  const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+  const maxX = () => Math.max(0, innerWidth - 96), maxY = () => Math.max(0, innerHeight - 150);
+  const bx = (x) => Math.max(0, Math.min(maxX(), x)), by = (y) => Math.min(0, Math.max(-maxY(), y));
+  const anim = (el, frames, opts) => { const a = el.animate(frames, opts); anims.push(a); return a.finished.catch(() => {}).then(() => { anims = anims.filter((x) => x !== a); }); };
+  const T = (x, y) => `${x.toFixed(1)}px ${y.toFixed(1)}px`;
+  const flip = (x) => sayEl.classList.toggle("flip", x > innerWidth / 2);
+  // glide the whole Aura (not the speech bubble's tilt) to a spot
+  const glide = (x, y, ms = 1100, ease = "cubic-bezier(.5,0,.2,1)") => {
+    const [px, py] = pos; fri.style.transition = "opacity .5s"; fri.style.translate = T(x, y); pos = [x, y]; flip(x);
+    return rm ? Promise.resolve() : anim(fri, [{ translate: T(px, py) }, { translate: T(x, y) }], { duration: ms, easing: ease });
   };
-  let step = 0;
+  // a path made of waypoints, with a body tilt per waypoint
+  const path = (pts, ms, ease = "ease-in-out") => {
+    const [px, py] = pos, last = pts[pts.length - 1]; fri.style.transition = "opacity .5s"; fri.style.translate = T(last[0], last[1]); pos = [last[0], last[1]]; flip(last[0]);
+    if (rm) return Promise.resolve();
+    const fr = [{ translate: T(px, py) }, ...pts.map((p) => ({ translate: T(p[0], p[1]) }))];
+    return anim(fri, fr.map((f, i) => ({ ...f, offset: i / (fr.length - 1) })), { duration: ms, easing: ease });
+  };
+  const body = () => document.getElementById("fribtn");
+  const tilt = (frames, ms, ease = "ease-in-out") => rm ? Promise.resolve() : anim(body(), frames, { duration: ms, easing: ease });
+  const circle = (cx, cy, r, from, to, n) => Array.from({ length: n + 1 }, (_, k) => { const a = (from + (to - from) * k / n) * Math.PI / 180; return [cx + r * Math.sin(a), cy - r * (1 - Math.cos(a))]; });
+  const woosh = (a, b) => beep(a, b, a + 120);
+  const MOVES = {
+    // shoots off one edge, reappears from the other
+    async zoomies(x, y) {
+      woosh(300, 900);
+      const [px, py] = pos; await path([[maxX() + 220, py - 40]], 520, "cubic-bezier(.6,0,1,.6)");
+      fri.style.translate = T(-220, y); pos = [-220, y];
+      await Promise.all([path([[x, y]], 900, "cubic-bezier(.1,.8,.2,1)"), tilt([{ rotate: "0deg" }, { rotate: "-20deg" }, { rotate: "0deg" }], 900)]);
+    },
+    // loop-the-loop
+    async loop(x, y) {
+      await glide(x, y, 900); const r = Math.min(110, maxY() / 3), up = y - 2 * r >= -maxY() ? 1 : -1;
+      const pts = circle(x, y, r * up, 0, 360, 16).map(([a, b]) => [bx(a), by(up > 0 ? b : 2 * y - b)]); woosh(500, 1000);
+      await Promise.all([path(pts, 1400, "ease-in-out"), tilt([{ rotate: "0deg" }, { rotate: `${360 * up}deg` }], 1400)]);
+    },
+    // swoops up, then falls like a brick and squashes on landing
+    async dive(x, y) {
+      const [px, py] = pos; woosh(900, 200);
+      await path([[bx((px + x) / 2), by(py - 120)], [x, by(y + 40)], [x, y]], 1500, "cubic-bezier(.5,0,.5,1)");
+      await tilt([{ scale: "1 1" }, { scale: "1.3 .7" }, { scale: "0.9 1.15" }, { scale: "1 1" }], 600, "ease-out");
+    },
+    async backflip(x, y) {
+      await glide(x, y, 900);
+      await Promise.all([path([[x, by(y - 90)], [x, y]], 900, "cubic-bezier(.3,0,.3,1)"), tilt([{ rotate: "0deg" }, { rotate: "-360deg" }], 900)]);
+      await tilt([{ scale: "1 1" }, { scale: "1.2 .8" }, { scale: "1 1" }], 300);
+    },
+    // hides behind the edge of the screen, then pops back out
+    async peek(x, y) {
+      const edge = maxX() + 60; await glide(edge, y, 800);
+      await tilt([{ rotate: "0deg" }, { rotate: "-18deg" }], 300); await wait(700);
+      await Promise.all([glide(x, y, 700, "cubic-bezier(.2,1.4,.4,1)"), tilt([{ rotate: "-18deg" }, { rotate: "0deg" }], 700)]);
+    },
+    // circles the screen like a satellite
+    async orbit(x, y) {
+      const cx = innerWidth / 2 - 48, cy = -maxY() / 2, rx = Math.max(80, maxX() / 2 - 20), ry = Math.max(60, maxY() / 2 - 20);
+      const pts = Array.from({ length: 21 }, (_, k) => { const a = (k / 20) * 2 * Math.PI - Math.PI / 2; return [cx + rx * Math.cos(a), cy + ry * Math.sin(a)]; });
+      await glide(pts[0][0], pts[0][1], 700); woosh(400, 700);
+      await Promise.all([path(pts.concat([[x, y]]), 2600, "linear"), tilt([{ rotate: "0deg" }, { rotate: "720deg" }], 2600, "linear")]);
+    },
+    // tipsy zigzag across the screen
+    async wobble(x, y) {
+      const [px, py] = pos; const pts = Array.from({ length: 9 }, (_, k) => { const t = (k + 1) / 9; return [bx(px + (x - px) * t + Math.sin(k * 1.7) * 90), by(py + (y - py) * t + Math.cos(k * 2.1) * 60)]; }); pts[8] = [x, y];
+      await Promise.all([path(pts, 2800, "ease-in-out"), tilt([{ rotate: "0deg" }, { rotate: "-24deg" }, { rotate: "22deg" }, { rotate: "-20deg" }, { rotate: "18deg" }, { rotate: "-12deg" }, { rotate: "0deg" }], 2800, "linear")]);
+    },
+    // flies there upside down, then flips the right way up
+    async upside(x, y) {
+      await Promise.all([glide(x, y, 1500), tilt([{ rotate: "0deg" }, { rotate: "180deg", offset: .15 }, { rotate: "180deg", offset: .8 }, { rotate: "360deg" }], 1500, "ease-in-out")]);
+    },
+    async bounce(x, y) {
+      const [px, py] = pos;
+      await path([[bx(px + (x - px) * .25), by(py - 90)], [bx(px + (x - px) * .4), py], [bx(px + (x - px) * .6), by(py - 60)], [bx(px + (x - px) * .75), py], [bx(px + (x - px) * .9), by(py - 30)], [x, y]].map(([a, b], k) => k % 2 === 1 ? [a, by(Math.max(py, y))] : [a, b]), 1700, "ease-in-out");
+      await tilt([{ scale: "1 1" }, { scale: "1.25 .75" }, { scale: "1 1" }], 350);
+    },
+    async spin(x, y) {
+      await glide(x, y, 900); woosh(600, 1200);
+      await Promise.all([tilt([{ rotate: "0deg", scale: "1" }, { rotate: "720deg", scale: "1.35" }, { rotate: "1080deg", scale: "1" }], 1500, "cubic-bezier(.4,0,.2,1)")]);
+    },
+    async finale(x, y) {
+      await glide(bx(innerWidth / 2 - 48), by(-maxY() * .55), 1000); confetti(); woosh(500, 1100);
+      const cx = bx(innerWidth / 2 - 48), cy = by(-maxY() * .55);
+      await Promise.all([path(circle(cx, cy, 90, 0, 360, 16).map(([a, b]) => [bx(a), by(b)]), 1300), tilt([{ rotate: "0deg" }, { rotate: "360deg" }], 1300)]);
+      await glide(x, y, 800);
+    }
+  };
+  const endTour = () => {
+    run++; step++; anims.forEach((a) => { try { a.cancel(); } catch (e) {} }); anims = [];
+    document.body.classList.remove("ap-tour"); tourBtn?.classList.remove("on"); tourBtn?.setAttribute("aria-pressed", "false");
+    fri.style.transition = ""; pos = [0, 0]; fri.style.translate = "0px 0px"; sayEl.hidden = true; sayEl.classList.remove("flip"); stopAll(); emote();
+  };
+  const tour = async (i = 0, id) => {
+    if (id === undefined) { id = ++run; step++; if (i === 0) { closePanel(); document.body.classList.add("ap-tour"); tourBtn?.classList.add("on"); tourBtn?.setAttribute("aria-pressed", "true"); } }
+    if (id !== run) return;
+    if (i >= TOUR.length) {
+      sayEl.hidden = false; endTour(); fri.style.translate = "0px 0px";
+      say("Tour complete! Ask me anything, or send me flying again.", [["Chat with me", openPanel], ["Tour again", () => tour()]], 9000); emote("happy"); return;
+    }
+    const S = TOUR[i], here = ++step, alive = () => here === step && id === run;
+    const x = bx(i % 2 ? maxX() : 10), y = by(-Math.round(maxY() * 0.3));
+    document.getElementById(S.id)?.scrollIntoView({ behavior: rm ? "auto" : "smooth" });
+    const skip = () => { if (alive()) tour(i + 1, id); };
+    const acts = [["Next", skip], ["Stop", endTour]];
+    emote(S.lines[0][1], 0); beep(660, 880);
+    if (!rm) say(S.shout, [], 0);
+    await MOVES[S.mv](x, y); if (!alive()) return;
+    for (const [text, emo] of S.lines) {
+      emote(emo, 0); say(text, acts, 0);
+      if (voice) await new Promise((r) => { speak(text, r); setTimeout(r, 3500 + text.length * 90); });
+      else await wait(Math.min(8000, Math.max(2800, 1500 + text.length * 48)));
+      if (!alive()) return; if (voice) await wait(250); if (!alive()) return;
+    }
+    skip();
+  };
+
+  tourBtn?.addEventListener("click", () => { if (document.body.classList.contains("ap-tour")) endTour(); else tour(); });
 
   /* ---------- Page awareness ---------- */
   const seen = new Set(); let lastNote = Date.now(), pend;
